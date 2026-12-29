@@ -495,3 +495,161 @@ test('Matchmaking workflow transitions OPEN -> FULL and blocks double payment', 
   }, token);
   assert.equal(dupPay.ok, false);
 });
+
+test('Checking out a booking (COMPLETED) releases the court for new bookings', () => {
+  const { ctx } = createGasMockEnv();
+  ctx.setupDatabase();
+  const token = ctx.apiDispatcher('login', { username: 'admin', password: '123456' }, '').data.token;
+
+  // Create & check in booking on C1 from 19:00-21:00
+  const created = ctx.apiDispatcher('createBooking', {
+    court_id: 'C1', play_date: '2026-12-31', start_time: '19:00', end_time: '21:00',
+    customer_name: 'Khách Về Sớm', check_in_now: true
+  }, token);
+  assert.equal(created.ok, true);
+
+  // While PLAYING, 20:30-21:30 must show unavailable
+  const availBefore = ctx.apiDispatcher('checkCourtAvailability', {
+    playDate: '2026-12-31', startTime: '20:30', endTime: '21:30'
+  }, token);
+  const c1Before = availBefore.data.find((c: any) => c.court_id === 'C1');
+  assert.equal(c1Before.available, false);
+
+  // Checkout and complete court
+  const checkout = ctx.apiDispatcher('checkoutBooking', {
+    booking_id: created.data.booking.booking_id,
+    pay_amount: created.data.booking.court_fee,
+    payment_method: 'CASH',
+    complete_court: true
+  }, token);
+  assert.equal(checkout.ok, true);
+  assert.equal(checkout.data.booking.status, 'COMPLETED');
+
+  // After COMPLETED, 20:30-21:30 must be released and bookable again
+  const availAfter = ctx.apiDispatcher('checkCourtAvailability', {
+    playDate: '2026-12-31', startTime: '20:30', endTime: '21:30'
+  }, token);
+  const c1After = availAfter.data.find((c: any) => c.court_id === 'C1');
+  assert.equal(c1After.available, true);
+  assert.equal(c1After.conflict_text, 'Trống');
+
+  const rebook = ctx.apiDispatcher('createBooking', {
+    court_id: 'C1', play_date: '2026-12-31', start_time: '20:30', end_time: '21:30',
+    customer_name: 'Khách Mới Vào Sân'
+  }, token);
+  assert.equal(rebook.ok, true);
+});
+
+test('13-month Bootstrap RBAC, Booking + Matchmaking 1-click, NO_SHOW & self password change', () => {
+  const { ctx } = createGasMockEnv();
+  ctx.setupDatabase();
+  const ownerToken = ctx.apiDispatcher('login', { username: 'admin', password: '123456' }, '').data.token;
+  const staffToken = ctx.apiDispatcher('login', { username: 'staff', password: '123456' }, '').data.token;
+
+  const ownerBoot = ctx.apiDispatcher('getBootstrap', {}, ownerToken);
+  assert.equal(ownerBoot.ok, true);
+  assert.ok(Array.isArray(ownerBoot.data.bookings) && ownerBoot.data.bookings.length > 0);
+  assert.ok(Array.isArray(ownerBoot.data.matchmaking) && ownerBoot.data.matchmaking.length > 0);
+  assert.ok(Array.isArray(ownerBoot.data.customers) && ownerBoot.data.customers[0].customer_group);
+  assert.ok(ownerBoot.data.transactions.some((t: any) => t.tx_type === 'EXPENSE'));
+
+  // STAFF bootstrap must never leak EXPENSE transactions or order item unit_cost
+  const staffBoot = ctx.apiDispatcher('getBootstrap', {}, staffToken);
+  assert.equal(staffBoot.ok, true);
+  assert.equal(staffBoot.data.transactions.some((t: any) => t.tx_type === 'EXPENSE'), false);
+  assert.equal('unit_cost' in staffBoot.data.orderItems[0], false);
+
+  // Create booking with open_matchmaking: true + include_sync: true
+  const bkWithMatch = ctx.apiDispatcher('createBooking', {
+    court_id: 'C3', play_date: '2026-12-31', start_time: '14:00', end_time: '16:00',
+    customer_name: 'CLB Giao Lưu', customer_phone: '0911222333',
+    open_matchmaking: true, match_needed_players: 6, match_skill_level: 'Khá',
+    include_sync: true
+  }, staffToken);
+  assert.equal(bkWithMatch.ok, true);
+  assert.ok(bkWithMatch.data.created_match);
+  assert.equal(bkWithMatch.data.created_match.needed_players, 6);
+  assert.ok(bkWithMatch.data.sync);
+
+  // Cancel with NO_SHOW increments cancelled_count in Reports
+  const noShow = ctx.apiDispatcher('cancelBooking', {
+    bookingId: bkWithMatch.data.booking.booking_id,
+    reason: 'NO_SHOW'
+  }, staffToken);
+  assert.equal(noShow.ok, true);
+  assert.match(noShow.data.booking.note, /Khách không tới/);
+
+  const rep = ctx.apiDispatcher('getReports', {
+    startDate: '2026-12-01', endDate: '2026-12-31', sportType: 'ALL'
+  }, ownerToken);
+  assert.equal(rep.ok, true);
+  assert.ok(rep.data.kpis.cancelled_count >= 1);
+  assert.ok(rep.data.weekly_revenue.every((w: any) => typeof w.court_amount === 'number' && typeof w.items_amount === 'number'));
+
+  // Self-service password change for STAFF
+  const pwdChange = ctx.apiDispatcher('changeMyPassword', {
+    old_password: '123456', new_password: 'newpass99'
+  }, staffToken);
+  assert.equal(pwdChange.ok, true);
+  const relogin = ctx.apiDispatcher('login', { username: 'staff', password: 'newpass99' }, '');
+  assert.equal(relogin.ok, true);
+});
+
+test('Multi-device Data Version pingSync does 0 Sheet reads when idle and syncs immediately on writes or onEdit', () => {
+  const { ctx, ss } = createGasMockEnv();
+  ctx.setupDatabase();
+  const tokenA = ctx.apiDispatcher('login', { username: 'admin', password: '123456' }, '').data.token;
+  const tokenB = ctx.apiDispatcher('login', { username: 'staff', password: '123456' }, '').data.token;
+
+  const bootA = ctx.apiDispatcher('getBootstrap', {}, tokenA);
+  const bootB = ctx.apiDispatcher('getBootstrap', {}, tokenB);
+  assert.ok(bootA.data.dataVersion);
+  assert.equal(bootA.data.dataVersion, bootB.data.dataVersion);
+  const ver1 = bootA.data.dataVersion;
+  const today = bootA.data.today;
+
+  // Instrument ss.getSheetByName to prove pingSync touches 0 Sheets when nothing changed
+  let sheetAccessCount = 0;
+  const origGetSheet = ss.getSheetByName;
+  ss.getSheetByName = (name: string) => {
+    sheetAccessCount++;
+    return origGetSheet(name);
+  };
+
+  const idlePing = ctx.apiDispatcher('pingSync', { version: ver1, today }, tokenB);
+  assert.equal(idlePing.ok, true);
+  assert.equal(idlePing.data.changed, false);
+  assert.equal(sheetAccessCount, 0, 'Expected 0 Google Sheets accesses during unchanged pingSync');
+
+  // Device A books a court -> dataVersion bumps automatically
+  const writeA = ctx.apiDispatcher('createBooking', {
+    court_id: 'C1', play_date: '2026-12-31', start_time: '09:00', end_time: '10:30',
+    customer_name: 'Khách Đa Thiết Bị', include_sync: true
+  }, tokenA);
+  assert.equal(writeA.ok, true);
+  const ver2 = writeA.data.sync.dataVersion;
+  assert.notEqual(ver2, ver1);
+
+  // Device A already has ver2 -> its next pingSync is unchanged (0 Sheet reads)
+  sheetAccessCount = 0;
+  const selfPingA = ctx.apiDispatcher('pingSync', { version: ver2, today }, tokenA);
+  assert.equal(selfPingA.data.changed, false);
+  assert.equal(sheetAccessCount, 0);
+
+  // Device B still has ver1 -> its next pingSync detects change and receives full fresh snapshot with Device A's booking
+  const syncPingB = ctx.apiDispatcher('pingSync', { version: ver1, today }, tokenB);
+  assert.equal(syncPingB.ok, true);
+  assert.equal(syncPingB.data.changed, true);
+  assert.equal(syncPingB.data.dataVersion, ver2);
+  assert.ok(syncPingB.data.sync.bookings.some((b: any) => b.customer_name === 'Khách Đa Thiết Bị'));
+
+  // Direct manual edit in Google Sheets UI triggers onEdit -> bumps Data Version to ver3
+  ctx.onEdit({});
+  const afterManualSheetEdit = ctx.apiDispatcher('pingSync', { version: ver2, today }, tokenB);
+  assert.equal(afterManualSheetEdit.ok, true);
+  assert.equal(afterManualSheetEdit.data.changed, true);
+  assert.notEqual(afterManualSheetEdit.data.dataVersion, ver2);
+});
+
+
+

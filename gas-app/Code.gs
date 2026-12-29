@@ -30,13 +30,27 @@ function onOpen() {
   }
 }
 
+/**
+ * Tự động tăng Data Version khi Chủ sân sửa trực tiếp ô dữ liệu trên Google Sheets
+ */
+function onEdit(e) {
+  try {
+    clearAllAppCache();
+  } catch (err) {
+    // Bỏ qua lỗi trigger đơn giản
+  }
+}
+
 function clearAllAppCache() {
+  resetExecutionMemo_();
   invalidateCache_([
     CACHE_KEYS.DB_READY,
     CACHE_KEYS.SETTINGS,
     CACHE_KEYS.COURTS,
-    CACHE_KEYS.PRICING
+    CACHE_KEYS.PRICING,
+    CACHE_KEYS.USERS
   ]);
+  bumpDataVersion_();
 }
 
 /**
@@ -66,7 +80,10 @@ function ensureDatabaseInitialized_() {
   if (needSetup) {
     setupDatabase();
   } else {
-    cache.put(CACHE_KEYS.DB_READY, '1', 300);
+    for (var sIdx = 0; sIdx < schemaKeys.length; sIdx++) {
+      ensureSheetHeaders_(schemaKeys[sIdx]);
+    }
+    cache.put(CACHE_KEYS.DB_READY, '1', 3600);
   }
 }
 
@@ -74,6 +91,7 @@ function ensureDatabaseInitialized_() {
  * Khởi tạo đủ 10 trang tính kèm dữ liệu mẫu hoàn chỉnh (an toàn khi chạy lại)
  */
 function setupDatabase() {
+  resetExecutionMemo_();
   return withScriptLock_(function () {
     var ss = getSpreadsheet_();
     var schemaKeys = Object.keys(SHEET_SCHEMAS);
@@ -368,7 +386,7 @@ function setupDatabase() {
     }
 
     clearAllAppCache();
-    CacheService.getScriptCache().put(CACHE_KEYS.DB_READY, '1', 300);
+    CacheService.getScriptCache().put(CACHE_KEYS.DB_READY, '1', 3600);
     return { ok: true, message: 'Đã khởi tạo hoàn tất 10 trang tính và dữ liệu mẫu.' };
   });
 }
@@ -377,6 +395,7 @@ function setupDatabase() {
  * Bộ định tuyến API chung: mọi request từ Frontend đi qua đây
  */
 function apiDispatcher(action, payload, token) {
+  resetExecutionMemo_();
   try {
     ensureDatabaseInitialized_();
     payload = payload || {};
@@ -403,9 +422,37 @@ function apiDispatcher(action, payload, token) {
     if (action === 'logout') {
       return { ok: true, data: logoutUser_(token) };
     }
+    if (action === 'changeMyPassword') {
+      return { ok: true, data: changeOwnPassword_(user, payload) };
+    }
     if (action === 'getBootstrap') {
       return { ok: true, data: buildBootstrapData_(user) };
     }
+    if (action === 'pingSync') {
+      var clientVer = String(payload.version || '');
+      var currentVer = getDataVersion_();
+      var clientToday = String(payload.today || '');
+      var serverToday = todayDateStr_();
+      if (clientVer && clientVer === currentVer && (!clientToday || clientToday === serverToday)) {
+        return { ok: true, data: { changed: false, dataVersion: currentVer } };
+      }
+      var freshSnap = buildBootstrapData_(user);
+      return {
+        ok: true,
+        data: {
+          changed: true,
+          dataVersion: freshSnap.dataVersion,
+          sync: freshSnap
+        }
+      };
+    }
+
+    var withSync = function (resObj) {
+      if (payload && payload.include_sync && resObj && typeof resObj === 'object') {
+        resObj.sync = buildBootstrapData_(user);
+      }
+      return { ok: true, data: resObj };
+    };
 
     // === BOOKINGS & COURT MAP ===
     if (action === 'getCourtMap') {
@@ -424,28 +471,42 @@ function apiDispatcher(action, payload, token) {
       return { ok: true, data: previewCourtFee_(payload) };
     }
     if (action === 'createBooking') {
-      return { ok: true, data: createBooking_(payload, user) };
+      var cbRes = createBooking_(payload, user);
+      if (payload.include_court_map) cbRes.courtMap = getCourtMapData_(todayDateStr_(), user);
+      return withSync(cbRes);
     }
     if (action === 'updateBooking') {
-      return { ok: true, data: updateBooking_(payload, user) };
+      return withSync(updateBooking_(payload, user));
     }
     if (action === 'moveBooking') {
-      return { ok: true, data: moveBooking_(payload, user) };
+      var mvRes = moveBooking_(payload, user);
+      if (payload.include_court_map) mvRes.courtMap = getCourtMapData_(todayDateStr_(), user);
+      return withSync(mvRes);
     }
     if (action === 'cancelBooking') {
-      return { ok: true, data: cancelBooking_(payload.bookingId, user) };
+      var ccRes = cancelBooking_(payload.bookingId, user, payload.reason);
+      if (payload.include_court_map) ccRes.courtMap = getCourtMapData_(todayDateStr_(), user);
+      return withSync(ccRes);
     }
     if (action === 'checkInBooking') {
-      return { ok: true, data: checkInBooking_(payload.bookingId, user) };
+      var ciRes = checkInBooking_(payload.bookingId, user);
+      if (payload.include_court_map) ciRes.courtMap = getCourtMapData_(todayDateStr_(), user);
+      return withSync(ciRes);
     }
     if (action === 'extendBooking30') {
-      return { ok: true, data: extendBooking30_(payload.bookingId, user) };
+      var exRes = extendBooking30_(payload.bookingId, user);
+      if (payload.include_court_map) exRes.courtMap = getCourtMapData_(todayDateStr_(), user);
+      return withSync(exRes);
     }
     if (action === 'checkoutBooking') {
-      return { ok: true, data: checkoutBooking_(payload, user) };
+      var coRes = checkoutBooking_(payload, user);
+      if (payload.include_court_map) coRes.courtMap = getCourtMapData_(todayDateStr_(), user);
+      return withSync(coRes);
     }
     if (action === 'createRecurringBookings') {
-      return { ok: true, data: createRecurringBookings_(payload, user) };
+      var rcRes = createRecurringBookings_(payload, user);
+      if (!payload.dryRun) return withSync(rcRes);
+      return { ok: true, data: rcRes };
     }
 
     // === MATCHMAKING ===
@@ -453,19 +514,19 @@ function apiDispatcher(action, payload, token) {
       return { ok: true, data: getMatchmakingList_(payload.date) };
     }
     if (action === 'createMatchmaking') {
-      return { ok: true, data: createMatchmaking_(payload, user) };
+      return withSync(createMatchmaking_(payload, user));
     }
     if (action === 'addMatchParticipant') {
-      return { ok: true, data: addMatchParticipant_(payload, user) };
+      return withSync(addMatchParticipant_(payload, user));
     }
     if (action === 'removeMatchParticipant') {
-      return { ok: true, data: removeMatchParticipant_(payload.matchId, payload.participantId, user) };
+      return withSync(removeMatchParticipant_(payload.matchId, payload.participantId, user));
     }
     if (action === 'payMatchParticipant') {
-      return { ok: true, data: payMatchParticipant_(payload.matchId, payload.participantId, payload.method, user) };
+      return withSync(payMatchParticipant_(payload.matchId, payload.participantId, payload.method, user));
     }
     if (action === 'closeMatchmaking') {
-      return { ok: true, data: closeMatchmaking_(payload.matchId, user) };
+      return withSync(closeMatchmaking_(payload.matchId, user));
     }
 
     // === POS & INVENTORY ===
@@ -473,17 +534,27 @@ function apiDispatcher(action, payload, token) {
       return { ok: true, data: getInventoryList_(user) };
     }
     if (action === 'addOrderItemsToBooking') {
-      return { ok: true, data: addOrderItemsToBooking_(payload.bookingId, payload.items, user) };
+      var oiRes = addOrderItemsToBooking_(payload.bookingId, payload.items, user);
+      if (payload.include_refresh) {
+        oiRes.bookingDetail = getBookingDetail_(payload.bookingId, user);
+        oiRes.inventory = getInventoryList_(user);
+        oiRes.courtMap = getCourtMapData_(todayDateStr_(), user);
+      }
+      return withSync(oiRes);
     }
     if (action === 'createRetailOrder') {
-      return { ok: true, data: createRetailOrder_(payload.items, payload.paymentMethod, payload.customerName, user) };
+      return withSync(createRetailOrder_(payload.items, payload.paymentMethod, payload.customerName, user));
     }
     if (action === 'saveInventoryItem') {
       requireOwner_(user);
-      return { ok: true, data: saveInventoryItem_(payload, user) };
+      return withSync(saveInventoryItem_(payload, user));
+    }
+    if (action === 'deleteInventoryItem') {
+      requireOwner_(user);
+      return withSync(deleteInventoryItem_(payload.itemId));
     }
     if (action === 'importStock') {
-      return { ok: true, data: importStock_(payload, user) };
+      return withSync(importStock_(payload, user));
     }
 
     // === CUSTOMERS & DEBT ===
@@ -497,10 +568,20 @@ function apiDispatcher(action, payload, token) {
       return { ok: true, data: getCustomerDetail_(payload.customerId) };
     }
     if (action === 'saveCustomer') {
-      return { ok: true, data: saveCustomer_(payload) };
+      return withSync(saveCustomer_(payload));
+    }
+    if (action === 'deleteCustomer') {
+      requireOwner_(user);
+      return withSync(deleteCustomer_(payload.customerId));
     }
     if (action === 'collectCustomerDebt') {
-      return { ok: true, data: collectCustomerDebt_(payload, user) };
+      var cdRes = collectCustomerDebt_(payload, user);
+      if (payload.include_refresh) {
+        cdRes.customerDetail = getCustomerDetail_(payload.customer_id);
+        cdRes.customersList = getCustomersList_({ search: payload.search || '', debtOnly: Boolean(payload.debtOnly) });
+        cdRes.courtMap = getCourtMapData_(todayDateStr_(), user);
+      }
+      return withSync(cdRes);
     }
 
     // === OWNER-ONLY: FINANCE, REPORTS, SETTINGS, USERS, COST PRICE ===
@@ -514,11 +595,11 @@ function apiDispatcher(action, payload, token) {
     }
     if (action === 'createExpense') {
       requireOwner_(user);
-      return { ok: true, data: createExpense_(payload, user) };
+      return withSync(createExpense_(payload, user));
     }
     if (action === 'deleteTransaction') {
       requireOwner_(user);
-      return { ok: true, data: deleteTransaction_(payload.txId, user) };
+      return withSync(deleteTransaction_(payload.txId, user));
     }
     if (action === 'getReports') {
       requireOwner_(user);
@@ -530,19 +611,23 @@ function apiDispatcher(action, payload, token) {
     }
     if (action === 'updateSettings') {
       requireOwner_(user);
-      return { ok: true, data: updateSettings_(payload) };
+      return withSync(updateSettings_(payload));
     }
     if (action === 'saveCourt') {
       requireOwner_(user);
-      return { ok: true, data: saveCourt_(payload) };
+      return withSync(saveCourt_(payload));
+    }
+    if (action === 'deleteCourt') {
+      requireOwner_(user);
+      return withSync(deleteCourt_(payload.courtId));
     }
     if (action === 'savePricingRule') {
       requireOwner_(user);
-      return { ok: true, data: savePricingRule_(payload) };
+      return withSync(savePricingRule_(payload));
     }
     if (action === 'deletePricingRule') {
       requireOwner_(user);
-      return { ok: true, data: deletePricingRule_(payload.ruleId) };
+      return withSync(deletePricingRule_(payload.ruleId));
     }
     if (action === 'manageUsers') {
       requireOwner_(user);
@@ -558,7 +643,7 @@ function apiDispatcher(action, payload, token) {
 }
 
 /**
- * Dữ liệu khởi động nhanh ngay sau khi đăng nhập
+ * Dữ liệu khởi động trọn gói 13 tháng gần nhất giúp chuyển trang & tra cứu 0ms
  */
 function buildBootstrapData_(user) {
   var settings = getSettingsMap_();
@@ -566,10 +651,11 @@ function buildBootstrapData_(user) {
   var pricing = getPricingList_();
   var inventory = getInventoryList_(user);
   var today = todayDateStr_();
+  var cutoffDate = addDaysStr_(today, -395); // ~13 tháng gần nhất
   var courtMap = getCourtMapData_(today, user);
   var lowStockItems = [];
   for (var i = 0; i < inventory.length; i++) {
-    if (inventory[i].is_active && inventory[i].stock_qty <= inventory[i].min_stock_alert) {
+    if (inventory[i].is_active && String(inventory[i].category).toUpperCase() === 'SALE' && inventory[i].stock_qty <= inventory[i].min_stock_alert) {
       lowStockItems.push({
         item_id: inventory[i].item_id,
         item_name: inventory[i].item_name,
@@ -578,15 +664,58 @@ function buildBootstrapData_(user) {
       });
     }
   }
+
+  var allBookingsRaw = readAllRows_(SHEET_NAMES.BOOKINGS);
+  var recentBookings = [];
+  var recentBookingIds = {};
+  for (var b = 0; b < allBookingsRaw.length; b++) {
+    var bk = allBookingsRaw[b];
+    if (!bk.play_date || bk.play_date >= cutoffDate || (toNum_(bk.debt_amount) > 0 && String(bk.status).toUpperCase() !== 'CANCELLED')) {
+      recentBookings.push(stripInternalFields_(bk));
+      recentBookingIds[bk.booking_id] = true;
+    }
+  }
+
+  var allOrdersRaw = readAllRows_(SHEET_NAMES.ORDER_ITEMS);
+  var recentOrders = [];
+  for (var o = 0; o < allOrdersRaw.length; o++) {
+    var oi = allOrdersRaw[o];
+    var createdDay = String(oi.created_at || '').substring(0, 10);
+    if (recentBookingIds[oi.booking_id] || (!createdDay || createdDay >= cutoffDate)) {
+      var cleanOi = stripInternalFields_(oi);
+      if (user.role !== 'OWNER') delete cleanOi.unit_cost;
+      recentOrders.push(cleanOi);
+    }
+  }
+
+  var allTxRaw = readAllRows_(SHEET_NAMES.TRANSACTIONS);
+  var recentTx = [];
+  for (var t = 0; t < allTxRaw.length; t++) {
+    var tx = allTxRaw[t];
+    if (tx.tx_date && tx.tx_date < cutoffDate) continue;
+    if (user.role === 'OWNER') {
+      recentTx.push(stripInternalFields_(tx));
+    } else if (String(tx.tx_type).toUpperCase() === 'INCOME' && (tx.category === 'COURT_PAYMENT' || tx.category === 'DEPOSIT')) {
+      recentTx.push(stripInternalFields_(tx));
+    }
+  }
+
   return {
     user: user,
+    dataVersion: getDataVersion_(),
     today: today,
+    cutoffDate: cutoffDate,
     nowTime: nowTimeStr_(),
     settings: settings,
     courts: stripInternalList_(courts),
     pricing: stripInternalList_(pricing),
     inventory: inventory,
     courtMap: courtMap,
-    lowStockItems: lowStockItems
+    lowStockItems: lowStockItems,
+    bookings: recentBookings,
+    orderItems: recentOrders,
+    transactions: recentTx,
+    matchmaking: getMatchmakingList_(),
+    customers: getCustomersList_({})
   };
 }

@@ -5,36 +5,57 @@
 
 /* ==================== KHÁCH HÀNG & CÔNG NỢ FIFO ==================== */
 
+function inferCustomerGroup_(c) {
+  var raw = String(c.customer_group || '').trim().toUpperCase();
+  if (raw === 'CLUB' || raw === 'REGULAR' || raw === 'WALK_IN') return raw;
+  var nm = String(c.customer_name || '').trim();
+  if (/^(clb|nhóm|nhom|club)\b/i.test(nm) || /\(clb/i.test(nm)) return 'CLUB';
+  if (toNum_(c.total_sessions) >= 5) return 'REGULAR';
+  return 'WALK_IN';
+}
+
 function getCustomersList_(payload) {
   var search = String((payload && payload.search) || '').trim().toLowerCase();
   var debtOnly = Boolean(payload && payload.debtOnly);
+  var groupFilter = String((payload && payload.group) || '').trim().toUpperCase();
   var today = todayDateStr_();
 
   var customers = readAllRows_(SHEET_NAMES.CUSTOMERS);
   var bookings = readAllRows_(SHEET_NAMES.BOOKINGS);
 
-  // Tìm buổi hẹn sắp tới gần nhất của từng khách
+  // Tìm buổi hẹn sắp tới gần nhất & lần chơi cuối của từng khách
   var nextMap = {};
+  var lastMap = {};
   for (var b = 0; b < bookings.length; b++) {
     var bk = bookings[b];
-    if (String(bk.status).toUpperCase() !== 'BOOKED') continue;
-    if (bk.play_date < today) continue;
+    var st = String(bk.status).toUpperCase();
+    if (st === 'CANCELLED') continue;
     var cid = bk.customer_id;
-    var key = bk.play_date + ' ' + bk.start_time;
-    if (!nextMap[cid] || key < nextMap[cid]) {
-      nextMap[cid] = key;
+    if (st === 'BOOKED' && bk.play_date >= today) {
+      var key = bk.play_date + ' ' + bk.start_time;
+      if (!nextMap[cid] || key < nextMap[cid]) {
+        nextMap[cid] = key;
+      }
+    }
+    if (bk.play_date <= today && (st === 'COMPLETED' || st === 'PLAYING')) {
+      if (!lastMap[cid] || bk.play_date > lastMap[cid]) {
+        lastMap[cid] = bk.play_date;
+      }
     }
   }
 
   var out = [];
   for (var i = 0; i < customers.length; i++) {
     var c = stripInternalFields_(customers[i]);
+    c.customer_group = inferCustomerGroup_(c);
     if (debtOnly && toNum_(c.total_debt) <= 0) continue;
+    if (groupFilter && groupFilter !== 'ALL' && c.customer_group !== groupFilter) continue;
     if (search) {
       var hay = (String(c.customer_name) + ' ' + String(c.phone)).toLowerCase();
       if (hay.indexOf(search) === -1) continue;
     }
     c.next_booking = nextMap[c.customer_id] || '';
+    c.last_booking = lastMap[c.customer_id] || '';
     out.push(c);
   }
   out.sort(function (a, b) {
@@ -101,6 +122,10 @@ function saveCustomer_(payload) {
     var name = String(payload.customer_name || '').trim();
     var phone = normalizePhone_(payload.phone || '');
     if (!name) throw new Error('Vui lòng nhập tên khách hàng.');
+    var rawGrp = String(payload.customer_group || '').trim().toUpperCase();
+    var grp = (rawGrp === 'CLUB' || rawGrp === 'REGULAR' || rawGrp === 'WALK_IN')
+      ? rawGrp
+      : (/^(clb|nhóm|nhom|club)\b/i.test(name) ? 'CLUB' : 'WALK_IN');
 
     if (phone) {
       var all = readAllRows_(SHEET_NAMES.CUSTOMERS);
@@ -112,19 +137,24 @@ function saveCustomer_(payload) {
     }
 
     if (payload.customer_id) {
-      var updated = updateRowByKey_(SHEET_NAMES.CUSTOMERS, 'customer_id', payload.customer_id, {
+      var patch = {
         customer_name: name,
         phone: phone,
         note: String(payload.note || '').trim()
-      });
+      };
+      if (rawGrp) patch.customer_group = grp;
+      var updated = updateRowByKey_(SHEET_NAMES.CUSTOMERS, 'customer_id', payload.customer_id, patch);
       if (!updated) throw new Error('Không tìm thấy khách hàng.');
-      return stripInternalFields_(updated);
+      var cl = stripInternalFields_(updated);
+      cl.customer_group = inferCustomerGroup_(cl);
+      return cl;
     }
 
     var newCus = {
       customer_id: generateId_('CUS'),
       customer_name: name,
       phone: phone,
+      customer_group: grp,
       total_sessions: 0,
       total_spent: 0,
       total_debt: 0,
@@ -133,6 +163,19 @@ function saveCustomer_(payload) {
     };
     appendRowObject_(SHEET_NAMES.CUSTOMERS, newCus);
     return newCus;
+  });
+}
+
+function deleteCustomer_(customerId) {
+  return withScriptLock_(function () {
+    if (!customerId) throw new Error('Thiếu mã khách hàng.');
+    var cus = findRowByKey_(SHEET_NAMES.CUSTOMERS, 'customer_id', customerId);
+    if (!cus) throw new Error('Không tìm thấy khách hàng.');
+    if (toNum_(cus.total_debt) > 0) {
+      throw new Error('Khách hàng đang còn công nợ, không thể xóa.');
+    }
+    deleteRowByKey_(SHEET_NAMES.CUSTOMERS, 'customer_id', customerId);
+    return { deleted: true, customer_id: customerId };
   });
 }
 
@@ -390,6 +433,7 @@ function getReportsData_(startDate, endDate, sportType) {
   var courtRevenue = 0;
   var itemsRevenue = 0;
   var bookedHours = 0;
+  var cancelledCount = 0;
   var perCourtMap = {};
   var weeklyMap = {};
   var cusSpendMap = {};
@@ -418,11 +462,14 @@ function getReportsData_(startDate, endDate, sportType) {
 
   for (var b = 0; b < bookings.length; b++) {
     var bk = bookings[b];
-    if (String(bk.status).toUpperCase() === 'CANCELLED') continue;
     if (bk.play_date < start || bk.play_date > end) continue;
     var ct = courtMap[bk.court_id];
     if (!ct) continue;
     if (sportFilter !== 'ALL' && String(ct.sport_type).toUpperCase() !== sportFilter) continue;
+    if (String(bk.status).toUpperCase() === 'CANCELLED') {
+      cancelledCount += 1;
+      continue;
+    }
 
     var cFee = Math.max(0, toNum_(bk.court_fee) - toNum_(bk.discount_amount));
     var iFee = toNum_(bk.items_fee);
@@ -439,11 +486,18 @@ function getReportsData_(startDate, endDate, sportType) {
       perCourtMap[bk.court_id].hours = Math.round((perCourtMap[bk.court_id].hours + dur) * 100) / 100;
     }
 
-    // Nhóm tuần tương đối từ startDate
+    // Nhóm tuần theo ngày đầu tuần (T2) hoặc bước 7 ngày từ startDate
     var dayDiff = Math.max(0, Math.floor((parseDateStr_(bk.play_date).getTime() - parseDateStr_(start).getTime()) / 86400000));
-    var weekIdx = Math.floor(dayDiff / 7) + 1;
-    var wKey = 'Tuần ' + weekIdx;
-    weeklyMap[wKey] = (weeklyMap[wKey] || 0) + totalBk;
+    var weekIdx = Math.floor(dayDiff / 7);
+    var weekStartStr = addDaysStr_(start, weekIdx * 7);
+    var wp = weekStartStr.split('-');
+    var wLabel = wp[2] + '/' + wp[1];
+    if (!weeklyMap[weekIdx]) {
+      weeklyMap[weekIdx] = { idx: weekIdx, label: wLabel, amount: 0, court_amount: 0, items_amount: 0 };
+    }
+    weeklyMap[weekIdx].amount += totalBk;
+    weeklyMap[weekIdx].court_amount += cFee;
+    weeklyMap[weekIdx].items_amount += iFee;
 
     // Top khách chi tiêu
     var cusKey = bk.customer_id || bk.customer_name;
@@ -477,6 +531,15 @@ function getReportsData_(startDate, endDate, sportType) {
       if (tx.category === 'RETAIL_POS') {
         retailRevenue += amt;
         itemsRevenue += amt;
+        var rDiff = Math.max(0, Math.floor((parseDateStr_(tx.tx_date).getTime() - parseDateStr_(start).getTime()) / 86400000));
+        var rIdx = Math.floor(rDiff / 7);
+        var rStartStr = addDaysStr_(start, rIdx * 7);
+        var rp = rStartStr.split('-');
+        if (!weeklyMap[rIdx]) {
+          weeklyMap[rIdx] = { idx: rIdx, label: rp[2] + '/' + rp[1], amount: 0, court_amount: 0, items_amount: 0 };
+        }
+        weeklyMap[rIdx].amount += amt;
+        weeklyMap[rIdx].items_amount += amt;
       }
     } else {
       totalExpense += amt;
@@ -492,11 +555,16 @@ function getReportsData_(startDate, endDate, sportType) {
   var occupancyPct = Math.min(100, Math.round((bookedHours / capacityHours) * 1000) / 10);
 
   var weeklyArr = Object.keys(weeklyMap).map(function (k) {
-    return { label: k, amount: Math.round(weeklyMap[k]) };
+    var w = weeklyMap[k];
+    return {
+      idx: w.idx,
+      label: w.label,
+      amount: Math.round(w.amount),
+      court_amount: Math.round(w.court_amount),
+      items_amount: Math.round(w.items_amount)
+    };
   });
-  weeklyArr.sort(function (a, b) {
-    return Number(a.label.replace(/\D/g, '')) - Number(b.label.replace(/\D/g, ''));
-  });
+  weeklyArr.sort(function (a, b) { return a.idx - b.idx; });
 
   var courtArr = Object.keys(perCourtMap).map(function (k) {
     return perCourtMap[k];
@@ -529,7 +597,8 @@ function getReportsData_(startDate, endDate, sportType) {
       total_income: Math.round(totalIncome),
       total_expense: Math.round(totalExpense),
       net_profit: Math.round(totalIncome - totalExpense),
-      total_debt: Math.round(totalDebt)
+      total_debt: Math.round(totalDebt),
+      cancelled_count: cancelledCount
     },
     weekly_revenue: weeklyArr,
     court_revenue: courtArr,
@@ -642,6 +711,16 @@ function saveCourt_(payload) {
     appendRowObject_(SHEET_NAMES.COURTS, newCourt);
     invalidateCache_([CACHE_KEYS.COURTS]);
     return newCourt;
+  });
+}
+
+function deleteCourt_(courtId) {
+  return withScriptLock_(function () {
+    if (!courtId) throw new Error('Thiếu mã sân.');
+    var deleted = deleteRowByKey_(SHEET_NAMES.COURTS, 'court_id', courtId);
+    if (!deleted) throw new Error('Không tìm thấy sân.');
+    invalidateCache_([CACHE_KEYS.COURTS]);
+    return { deleted: true, court_id: courtId };
   });
 }
 

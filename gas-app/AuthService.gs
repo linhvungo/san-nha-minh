@@ -110,9 +110,23 @@ function logoutUser_(token) {
   return { loggedOut: true };
 }
 
+function getUsersMapCached_() {
+  var m = getExecMemo_();
+  if (m.usersMap) return m.usersMap;
+  m.usersMap = getCachedData_(CACHE_KEYS.USERS, 300, function () {
+    var rows = readAllRows_(SHEET_NAMES.USERS);
+    var map = {};
+    for (var i = 0; i < rows.length; i++) {
+      var u = sanitizeUser_(rows[i]);
+      if (u && u.user_id) map[u.user_id] = u;
+    }
+    return map;
+  });
+  return m.usersMap;
+}
+
 /**
- * Xác thực token và đọc lại trạng thái is_active / role trực tiếp từ bảng Users
- * để khóa tài khoản có hiệu lực tức thì.
+ * Xác thực token và đối chiếu is_active / role từ Cache Users (bị xóa tức thì khi Chủ sân cập nhật Users)
  */
 function requireAuth_(token) {
   if (!token || typeof token !== 'string') {
@@ -134,22 +148,21 @@ function requireAuth_(token) {
     e3.code = 'UNAUTHORIZED';
     throw e3;
   }
-  var userRow = findRowByKey_(SHEET_NAMES.USERS, 'user_id', sessionData.user_id);
-  if (!userRow) {
+  var usersMap = getUsersMapCached_();
+  var userObj = usersMap[sessionData.user_id];
+  if (!userObj) {
     CacheService.getScriptCache().remove(sessionCacheKey_(token));
     var e4 = new Error('Tài khoản không còn tồn tại.');
     e4.code = 'UNAUTHORIZED';
     throw e4;
   }
-  if (!toBool_(userRow.is_active)) {
+  if (!toBool_(userObj.is_active)) {
     CacheService.getScriptCache().remove(sessionCacheKey_(token));
     var e5 = new Error('Tài khoản đã bị khóa quyền truy cập.');
     e5.code = 'FORBIDDEN';
     throw e5;
   }
-  // Gia hạn nhẹ TTL khi người dùng đang thao tác
-  CacheService.getScriptCache().put(sessionCacheKey_(token), cached, SESSION_TTL_SECONDS);
-  return sanitizeUser_(userRow);
+  return userObj;
 }
 
 function requireOwner_(user) {
@@ -207,6 +220,7 @@ function manageUsers_(payload) {
         created_at: nowDatetimeStr_()
       };
       appendRowObject_(SHEET_NAMES.USERS, newUser);
+      invalidateCache_([CACHE_KEYS.USERS]);
       return { user: sanitizeUser_(newUser) };
     }
 
@@ -238,6 +252,7 @@ function manageUsers_(payload) {
         patch.is_active = active;
       }
       var updated = updateRowByKey_(SHEET_NAMES.USERS, 'user_id', userId, patch);
+      invalidateCache_([CACHE_KEYS.USERS]);
       return { user: sanitizeUser_(updated) };
     }
 
@@ -250,10 +265,43 @@ function manageUsers_(payload) {
         password_hash: hashPassword_(newPwd)
       });
       if (!updatedPwd) throw new Error('Không tìm thấy tài khoản.');
+      invalidateCache_([CACHE_KEYS.USERS]);
       return { user: sanitizeUser_(updatedPwd), message: 'Đã đặt lại mật khẩu thành công.' };
     }
 
+    if (subAction === 'delete') {
+      var delId = String(payload.user_id || '').trim();
+      if (!delId) throw new Error('Thiếu mã tài khoản.');
+      var delTarget = findRowByKey_(SHEET_NAMES.USERS, 'user_id', delId);
+      if (!delTarget) throw new Error('Không tìm thấy tài khoản.');
+      if (String(delTarget.role).toUpperCase() === 'OWNER' && toBool_(delTarget.is_active) && countActiveOwners_() <= 1) {
+        throw new Error('Không thể xóa tài khoản Chủ sân cuối cùng.');
+      }
+      deleteRowByKey_(SHEET_NAMES.USERS, 'user_id', delId);
+      invalidateCache_([CACHE_KEYS.USERS]);
+      return { deleted: true, user_id: delId };
+    }
+
     throw new Error('Thao tác người dùng không hợp lệ: ' + subAction);
+  });
+}
+
+function changeOwnPassword_(user, payload) {
+  return withScriptLock_(function () {
+    var oldPwd = String((payload && payload.old_password) || '');
+    var newPwd = String((payload && payload.new_password) || '');
+    if (!oldPwd || !newPwd) throw new Error('Vui lòng nhập mật khẩu hiện tại và mật khẩu mới.');
+    if (newPwd.length < 4) throw new Error('Mật khẩu mới tối thiểu 4 ký tự.');
+    var userRow = findRowByKey_(SHEET_NAMES.USERS, 'user_id', user.user_id);
+    if (!userRow) throw new Error('Không tìm thấy tài khoản.');
+    if (!verifyPassword_(oldPwd, userRow.password_hash)) {
+      throw new Error('Mật khẩu hiện tại không đúng.');
+    }
+    updateRowByKey_(SHEET_NAMES.USERS, 'user_id', user.user_id, {
+      password_hash: hashPassword_(newPwd)
+    });
+    invalidateCache_([CACHE_KEYS.USERS]);
+    return { changed: true, message: 'Đã đổi mật khẩu thành công.' };
   });
 }
 

@@ -122,7 +122,7 @@ function previewCourtFee_(payload) {
 }
 
 /**
- * Tìm booking gây trùng lịch trên cùng sân, cùng ngày (bỏ qua CANCELLED)
+ * Tìm booking gây trùng lịch trên cùng sân, cùng ngày (bỏ qua CANCELLED và COMPLETED đã trả sân)
  */
 function findBookingConflict_(bookings, courtId, playDate, startTime, endTime, excludeBookingId) {
   var targetCourt = String(courtId);
@@ -130,7 +130,8 @@ function findBookingConflict_(bookings, courtId, playDate, startTime, endTime, e
   var excludeId = excludeBookingId ? String(excludeBookingId) : '';
   for (var i = 0; i < bookings.length; i++) {
     var b = bookings[i];
-    if (String(b.status).toUpperCase() === 'CANCELLED') continue;
+    var st = String(b.status).toUpperCase();
+    if (st === 'CANCELLED' || st === 'COMPLETED') continue;
     if (excludeId && String(b.booking_id) === excludeId) continue;
     if (String(b.court_id) !== targetCourt) continue;
     if (String(b.play_date) !== targetDate) continue;
@@ -186,6 +187,7 @@ function ensureCustomerRecord_(name, phone, note) {
     customer_id: generateId_('CUS'),
     customer_name: cleanName,
     phone: cleanPhone,
+    customer_group: /^(clb|nhóm|nhom|club)\b/i.test(cleanName) ? 'CLUB' : 'WALK_IN',
     total_sessions: 0,
     total_spent: 0,
     total_debt: 0,
@@ -196,9 +198,9 @@ function ensureCustomerRecord_(name, phone, note) {
   return newCus;
 }
 
-function recalcCustomerStats_(customerId) {
+function recalcCustomerStats_(customerId, bookingsOpt) {
   if (!customerId) return;
-  var bookings = readAllRows_(SHEET_NAMES.BOOKINGS);
+  var bookings = bookingsOpt || readAllRows_(SHEET_NAMES.BOOKINGS);
   var sessions = 0;
   var spent = 0;
   var debt = 0;
@@ -306,6 +308,7 @@ function createBooking_(payload, user) {
     };
 
     appendRowObject_(SHEET_NAMES.BOOKINGS, booking);
+    var bookingsAfter = bookings.concat([booking]);
 
     if (depositAmount > 0) {
       appendRowObject_(SHEET_NAMES.TRANSACTIONS, {
@@ -325,9 +328,44 @@ function createBooking_(payload, user) {
       });
     }
 
-    recalcCustomerStats_(customer.customer_id);
+    recalcCustomerStats_(customer.customer_id, bookingsAfter);
+
+    var createdMatch = null;
+    if (payload.open_matchmaking) {
+      var mmNeeded = Math.max(2, Math.min(20, Math.round(toNum_(payload.match_needed_players, 4))));
+      var mmFee = roundToThousand_(toNum_(payload.match_fee_per_player, 0));
+      if (mmFee <= 0) {
+        mmFee = roundToThousand_(courtFee / mmNeeded);
+      }
+      var initParticipants = [{
+        id: 'P_' + Utilities.getUuid().substring(0, 6).toUpperCase(),
+        name: customerName,
+        phone: customerPhone,
+        paid: depositAmount >= mmFee && mmFee > 0,
+        method: depositMethod === 'TRANSFER' ? 'TRANSFER' : 'CASH',
+        paid_at: depositAmount >= mmFee && mmFee > 0 ? nowDatetimeStr_() : ''
+      }];
+      var mmRow = {
+        match_id: generateId_('MM'),
+        booking_id: booking.booking_id,
+        court_id: courtId,
+        play_date: playDate,
+        start_time: booking.start_time,
+        end_time: booking.end_time,
+        skill_level: String(payload.match_skill_level || 'Mọi trình độ').trim(),
+        needed_players: mmNeeded,
+        fee_per_player: mmFee,
+        participants_json: JSON.stringify(initParticipants),
+        status: initParticipants.length >= mmNeeded ? 'FULL' : 'OPEN',
+        created_by: user.username
+      };
+      appendRowObject_(SHEET_NAMES.MATCHMAKING, mmRow);
+      createdMatch = enrichMatch_(mmRow);
+    }
+
     return {
       booking: booking,
+      created_match: createdMatch,
       fee_breakdown: feeRes,
       vietqr_url: depositMethod === 'TRANSFER' && depositAmount > 0
         ? buildVietQrUrl_(settings, depositAmount, 'Coc ' + court.court_name + ' ' + booking.booking_id)
@@ -410,7 +448,8 @@ function updateBooking_(payload, user) {
     patch.payment_status = computePaymentStatus_(totalDue, paid);
 
     var updated = updateRowByKey_(SHEET_NAMES.BOOKINGS, 'booking_id', bookingId, patch);
-    recalcCustomerStats_(existing.customer_id);
+    var bookingsAfter = bookings.map(function (b) { return String(b.booking_id) === bookingId ? updated : b; });
+    recalcCustomerStats_(existing.customer_id, bookingsAfter);
     return { booking: stripInternalFields_(updated) };
   });
 }
@@ -429,19 +468,24 @@ function moveBooking_(payload, user) {
 }
 
 /**
- * Hủy đúng 1 lượt đặt (kể cả khi nằm trong chuỗi cố định series_id)
+ * Hủy đúng 1 lượt đặt (kể cả khi nằm trong chuỗi cố định series_id) hoặc đánh dấu Khách không tới
  */
-function cancelBooking_(bookingId, user) {
+function cancelBooking_(bookingId, user, reason) {
   return withScriptLock_(function () {
     var existing = findRowByKey_(SHEET_NAMES.BOOKINGS, 'booking_id', bookingId);
     if (!existing) throw new Error('Không tìm thấy lượt đặt sân.');
     if (String(existing.status).toUpperCase() === 'COMPLETED') {
       throw new Error('Không thể hủy lượt đã hoàn tất và trả sân.');
     }
-    var updated = updateRowByKey_(SHEET_NAMES.BOOKINGS, 'booking_id', bookingId, {
+    var patch = {
       status: 'CANCELLED',
       debt_amount: 0
-    });
+    };
+    if (String(reason || '').toUpperCase() === 'NO_SHOW') {
+      var oldNote = String(existing.note || '').trim();
+      patch.note = oldNote ? (oldNote + ' · Khách không tới') : 'Khách không tới';
+    }
+    var updated = updateRowByKey_(SHEET_NAMES.BOOKINGS, 'booking_id', bookingId, patch);
     recalcCustomerStats_(existing.customer_id);
     return { booking: stripInternalFields_(updated) };
   });
@@ -508,7 +552,8 @@ function extendBooking30_(bookingId, user) {
       debt_amount: newDebt,
       payment_status: computePaymentStatus_(totalDue, existing.paid_amount)
     });
-    recalcCustomerStats_(existing.customer_id);
+    var bookingsAfter = bookings.map(function (b) { return String(b.booking_id) === String(bookingId) ? updated : b; });
+    recalcCustomerStats_(existing.customer_id, bookingsAfter);
     return {
       booking: stripInternalFields_(updated),
       added_fee: extraFeeInfo.court_fee
@@ -796,18 +841,57 @@ function getCourtMapData_(dateStr, user) {
     }
   }
 
+  var settings = getSettingsMap_();
+  var closeTimeStr = settings.close_time || '23:00';
+  var nowMin = timeToMinutes_(nowTimeStr_());
+  var isToday = targetDate === todayDateStr_();
+
+  var upcomingByCourt = {};
+  for (var uIdx = 0; uIdx < upcoming.length; uIdx++) {
+    var ub = upcoming[uIdx];
+    if (!upcomingByCourt[ub.court_id]) upcomingByCourt[ub.court_id] = [];
+    upcomingByCourt[ub.court_id].push(ub);
+  }
+
   var courtCards = [];
   var activeCourtsCount = 0;
   for (var c = 0; c < courts.length; c++) {
     var ct = courts[c];
     if (!toBool_(ct.is_active)) continue;
     activeCourtsCount++;
+    var activeBk = activeByCourt[ct.court_id] || null;
+    var courtUpList = upcomingByCourt[ct.court_id] || [];
+    var nextBk = null;
+    for (var k = 0; k < courtUpList.length; k++) {
+      var cand = courtUpList[k];
+      if (activeBk) {
+        if (timeToMinutes_(cand.start_time) >= timeToMinutes_(activeBk.end_time)) {
+          nextBk = cand;
+          break;
+        }
+      } else if (!isToday || timeToMinutes_(cand.end_time) > nowMin) {
+        nextBk = cand;
+        break;
+      }
+    }
+    var soonBooking = null;
+    var freeUntil = closeTimeStr;
+    if (!activeBk && nextBk) {
+      var diffMin = timeToMinutes_(nextBk.start_time) - nowMin;
+      if (isToday && diffMin <= 30 && diffMin >= -45) {
+        soonBooking = nextBk;
+      }
+      freeUntil = nextBk.start_time;
+    }
     courtCards.push({
       court_id: ct.court_id,
       court_name: ct.court_name,
       sport_type: ct.sport_type,
       note: ct.note,
-      active_booking: activeByCourt[ct.court_id] || null
+      active_booking: activeBk,
+      soon_booking: soonBooking,
+      next_start_time: nextBk ? nextBk.start_time : '',
+      free_until: freeUntil
     });
   }
 
@@ -846,6 +930,14 @@ function getBookingDetail_(bookingId, user) {
     }
   }
 
+  var txRows = readAllRows_(SHEET_NAMES.TRANSACTIONS);
+  var payments = [];
+  for (var t = 0; t < txRows.length; t++) {
+    if (String(txRows[t].ref_id) === String(bookingId) && String(txRows[t].tx_type).toUpperCase() === 'INCOME') {
+      payments.push(stripInternalFields_(txRows[t]));
+    }
+  }
+
   var totalDue = Math.max(0, toNum_(booking.court_fee) + toNum_(booking.items_fee) - toNum_(booking.discount_amount));
   var remaining = Math.max(0, totalDue - toNum_(booking.paid_amount));
   return {
@@ -853,6 +945,7 @@ function getBookingDetail_(bookingId, user) {
     court_name: court ? court.court_name : booking.court_id,
     sport_type: court ? court.sport_type : 'BADMINTON',
     items: items,
+    payments: payments,
     total_due: totalDue,
     remaining_amount: remaining,
     vietqr_url: buildVietQrUrl_(

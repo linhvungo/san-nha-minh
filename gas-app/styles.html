@@ -3,15 +3,20 @@
     --font-display: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
     --font-body: 'DM Sans', system-ui, -apple-system, sans-serif;
     --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
-    --brand: #16a34a;
-    --brand-dark: #15803d;
-    --brand-soft: #f0fdf4;
-    --bg-canvas: #f8fafc;
+    --brand: #0f766e;
+    --brand-green: #15803d;
+    --brand-soft: #ecfdf5;
+    --bg-canvas: #f4f7f5;
     --surface: #ffffff;
     --border: #e2e8f0;
     --text-main: #0f172a;
     --text-muted: #475569;
   }
+
+  html { font-size: 15.5px; }
+  html[data-font-scale="sm"] { font-size: 14px; }
+  html[data-font-scale="md"] { font-size: 16.5px; }
+  html[data-font-scale="lg"] { font-size: 18px; }
 
   * {
     box-sizing: border-box;
@@ -60,12 +65,12 @@
     background: #94a3b8;
   }
 
-  /* Animations for overdue court */
+  /* Animations for overdue & warning courts */
   @keyframes court-overdue-pulse {
     0%, 100% {
       border-color: #dc2626;
       background-color: #fef2f2;
-      box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.28);
+      box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.25);
     }
     50% {
       border-color: #ef4444;
@@ -75,33 +80,42 @@
   }
 
   .court-overdue {
-    animation: court-overdue-pulse 1.4s ease-in-out infinite;
+    animation: court-overdue-pulse 1.5s ease-in-out infinite;
     border-width: 1.5px !important;
   }
 
   .court-warning {
     background-color: #fffbeb !important;
-    border-color: #d97706 !important;
+    border-color: #f59e0b !important;
     border-width: 1.5px !important;
   }
 
   .court-playing {
-    background-color: #f0fdf4;
-    border-color: #16a34a;
+    background-color: #ffffff;
+    border-color: #cbd5e1;
   }
 
-  /* Progress bar inside active court card */
-  .court-progress-track {
-    height: 4px;
-    background-color: #e2e8f0;
-    border-radius: 999px;
-    overflow: hidden;
+  .court-soon {
+    background-color: #f8fafc;
+    border-color: #bae6fd;
   }
-  .court-progress-fill {
-    height: 100%;
-    border-radius: 999px;
-    transition: transform 0.5s linear, background-color 0.2s ease;
-    transform-origin: left center;
+
+  /* Court SVG wrapper hover */
+  .court-card-interactive {
+    transition: transform 0.14s ease, box-shadow 0.14s ease, border-color 0.14s ease;
+  }
+  .court-card-interactive:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 8px 20px -8px rgba(15, 23, 42, 0.12);
+  }
+
+  /* Slide-over drawer from right */
+  @keyframes snm-drawer-in {
+    0% { transform: translateX(100%); opacity: 0.6; }
+    100% { transform: translateX(0); opacity: 1; }
+  }
+  .snm-drawer-panel {
+    animation: snm-drawer-in 0.2s cubic-bezier(0.16, 1, 0.3, 1);
   }
 
   /* Timeline grid */
@@ -109,17 +123,17 @@
     position: relative;
     overflow-x: auto;
     overflow-y: auto;
-    max-height: calc(100vh - 240px);
+    max-height: calc(100vh - 230px);
   }
   .timeline-slot-peak {
-    background-color: #fefce8;
+    background-color: #fef9c3;
   }
   .timeline-now-line {
     position: absolute;
     left: 0;
     right: 0;
     height: 2px;
-    background-color: #dc2626;
+    background-color: #ef4444;
     z-index: 20;
     pointer-events: none;
   }
@@ -130,20 +144,24 @@
     width: 10px;
     height: 10px;
     border-radius: 999px;
-    background-color: #dc2626;
+    background-color: #ef4444;
   }
   .timeline-event {
     position: absolute;
     left: 4px;
     right: 4px;
-    border-radius: 6px;
-    padding: 4px 6px;
+    border-radius: 8px;
+    padding: 5px 7px;
     font-size: 11px;
-    line-height: 1.25;
+    line-height: 1.28;
     cursor: grab;
     z-index: 10;
     overflow: hidden;
-    transition: transform 0.15s ease, opacity 0.15s ease;
+    transition: transform 0.15s ease, opacity 0.15s ease, box-shadow 0.15s ease;
+  }
+  .timeline-event:hover {
+    box-shadow: 0 4px 12px -2px rgba(15, 23, 42, 0.15);
+    z-index: 15;
   }
   .timeline-event:active {
     cursor: grabbing;
@@ -151,17 +169,17 @@
   }
   .timeline-drop-over {
     background-color: #dcfce7 !important;
-    outline: 1.5px dashed #16a34a;
+    outline: 1.5px dashed #15803d;
     outline-offset: -2px;
   }
 
   /* Heatmap intensity levels */
-  .heat-0 { background-color: #f8fafc; color: #94a3b8; }
-  .heat-1 { background-color: #dcfce7; color: #166534; }
-  .heat-2 { background-color: #86efac; color: #14532d; }
-  .heat-3 { background-color: #22c55e; color: #ffffff; }
-  .heat-4 { background-color: #15803d; color: #ffffff; }
-  .heat-5 { background-color: #14532d; color: #ffffff; }
+  .heat-0 { background-color: #f1f5f9; color: #94a3b8; }
+  .heat-1 { background-color: #d1fae5; color: #065f46; }
+  .heat-2 { background-color: #6ee7b7; color: #064e3b; }
+  .heat-3 { background-color: #34d399; color: #064e3b; }
+  .heat-4 { background-color: #0d9488; color: #ffffff; }
+  .heat-5 { background-color: #115e59; color: #ffffff; }
 
   .heatmap-cell {
     transition: transform 0.12s ease, opacity 0.12s ease;
@@ -169,28 +187,102 @@
     height: 30px;
   }
   .heatmap-cell:hover {
-    transform: scale(1.06);
+    transform: scale(1.08);
     z-index: 5;
   }
 
   /* Routine transitions */
   .fade-enter-active, .fade-leave-active {
-    transition: opacity 0.16s ease;
+    transition: opacity 0.15s ease;
   }
   .fade-enter-from, .fade-leave-to {
     opacity: 0;
   }
 
+  /* Sleek non-blocking top progress bar */
+  @keyframes snm-progress-slide {
+    0% { transform: translateX(-100%); }
+    100% { transform: translateX(300%); }
+  }
+  .snm-top-progress {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 3px;
+    background: rgba(15, 118, 110, 0.14);
+    z-index: 9999;
+    overflow: hidden;
+    pointer-events: none;
+  }
+  .snm-top-progress::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    height: 100%;
+    width: 35%;
+    background: linear-gradient(90deg, #0f766e, #16a34a, #34d399);
+    border-radius: 999px;
+    animation: snm-progress-slide 1.05s ease-in-out infinite;
+  }
+
+  .snm-btn-spinner {
+    display: inline-block;
+    width: 14px;
+    height: 14px;
+    border: 2px solid currentColor;
+    border-top-color: transparent;
+    border-radius: 999px;
+    animation: spin 0.65s linear infinite;
+    flex-shrink: 0;
+  }
+  @keyframes spin {
+    to { transform: rotate(360deg); }
+  }
+  @keyframes snm-pop-in {
+    0% { opacity: 0; transform: scale(0.96) translateY(4px); }
+    100% { opacity: 1; transform: scale(1) translateY(0); }
+  }
+  .snm-modal-card {
+    animation: snm-pop-in 0.15s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .snm-loading-backdrop {
+    background-color: rgba(15, 23, 42, 0.22);
+    backdrop-filter: blur(1.5px);
+    -webkit-backdrop-filter: blur(1.5px);
+    cursor: wait;
+  }
+  .snm-ring-spinner {
+    width: 22px;
+    height: 22px;
+    border: 2.5px solid #d1fae5;
+    border-top-color: #0f766e;
+    border-right-color: #0f766e;
+    border-radius: 999px;
+    animation: spin 0.65s linear infinite;
+    flex-shrink: 0;
+  }
+
   /* Subtle focus ring */
   button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
-    outline: 2px solid #16a34a;
+    outline: 2px solid #0f766e;
     outline-offset: 1px;
+  }
+
+  /* Primary dark emerald button matching video */
+  .btn-emerald {
+    background-color: #0f6e56;
+    color: #ffffff;
+  }
+  .btn-emerald:hover:not(:disabled) {
+    background-color: #0b5844;
   }
 
   /* Mobile bottom navigation safe spacing */
   @media (max-width: 767px) {
     .main-scroll-area {
-      padding-bottom: 84px;
+      padding-bottom: 92px;
     }
     .mobile-tap {
       min-height: 44px;

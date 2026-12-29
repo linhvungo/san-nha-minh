@@ -326,3 +326,12 @@ function importStock_(payload, user) {
     };
   });
 }
+
+function deleteInventoryItem_(itemId) {
+  return withScriptLock_(function () {
+    if (!itemId) throw new Error('Thiếu mã sản phẩm.');
+    var deleted = deleteRowByKey_(SHEET_NAMES.INVENTORY, 'item_id', itemId);
+    if (!deleted) throw new Error('Không tìm thấy mặt hàng.');
+    return { deleted: true, item_id: itemId };
+  });
+}

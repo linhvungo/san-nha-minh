@@ -47,7 +47,7 @@ var SHEET_SCHEMAS = {
     'unit_price', 'unit_cost', 'subtotal', 'created_at', 'created_by'
   ],
   Customers: [
-    'customer_id', 'customer_name', 'phone', 'total_sessions',
+    'customer_id', 'customer_name', 'phone', 'customer_group', 'total_sessions',
     'total_spent', 'total_debt', 'note', 'created_at'
   ],
   Transactions: [
@@ -71,22 +71,91 @@ var NUM_FIELDS = {
 };
 
 var CACHE_KEYS = {
-  DB_READY: 'snm_db_ready_v1',
+  DB_READY: 'snm_db_ready_v2',
+  DATA_VERSION: 'snm_data_ver_v1',
   SETTINGS: 'snm_settings_v1',
   COURTS: 'snm_courts_v1',
-  PRICING: 'snm_pricing_v1'
+  PRICING: 'snm_pricing_v1',
+  USERS: 'snm_users_v1'
 };
 
+function generateVersionStamp_() {
+  return 'v' + new Date().getTime() + '_' + Utilities.getUuid().replace(/-/g, '').substring(0, 6);
+}
+
+function getDataVersion_() {
+  var cache = CacheService.getScriptCache();
+  try {
+    var ver = cache.get(CACHE_KEYS.DATA_VERSION);
+    if (ver) return String(ver);
+  } catch (e) {}
+  var fresh = generateVersionStamp_();
+  try {
+    cache.put(CACHE_KEYS.DATA_VERSION, fresh, 21600);
+  } catch (e2) {}
+  return fresh;
+}
+
+function bumpDataVersion_() {
+  var nextVer = generateVersionStamp_();
+  try {
+    CacheService.getScriptCache().put(CACHE_KEYS.DATA_VERSION, nextVer, 21600);
+  } catch (e) {}
+  return nextVer;
+}
+
+// Memoization nội bộ trong 1 lượt chạy API (được reset đầu mỗi apiDispatcher)
+var _execMemo = null;
+
+function resetExecutionMemo_() {
+  _execMemo = {
+    ss: null,
+    sheets: {},
+    headers: {},
+    rows: {},
+    settings: null,
+    courts: null,
+    pricing: null,
+    usersMap: null
+  };
+}
+
+function getExecMemo_() {
+  if (!_execMemo) {
+    resetExecutionMemo_();
+  }
+  return _execMemo;
+}
+
+function invalidateSheetMemo_(sheetName) {
+  var m = getExecMemo_();
+  delete m.rows[sheetName];
+  if (sheetName === SHEET_NAMES.SETTINGS) m.settings = null;
+  if (sheetName === SHEET_NAMES.COURTS) m.courts = null;
+  if (sheetName === SHEET_NAMES.PRICING) m.pricing = null;
+  if (sheetName === SHEET_NAMES.USERS) m.usersMap = null;
+  bumpDataVersion_();
+}
+
 function getSpreadsheet_() {
-  return SpreadsheetApp.getActiveSpreadsheet();
+  var m = getExecMemo_();
+  if (!m.ss) {
+    m.ss = SpreadsheetApp.getActiveSpreadsheet();
+  }
+  return m.ss;
 }
 
 function getSheet_(sheetName) {
+  var m = getExecMemo_();
+  if (m.sheets[sheetName]) {
+    return m.sheets[sheetName];
+  }
   var ss = getSpreadsheet_();
   var sheet = ss.getSheetByName(sheetName);
   if (!sheet) {
     throw new Error('Không tìm thấy trang tính: ' + sheetName + '. Vui lòng chạy setupDatabase().');
   }
+  m.sheets[sheetName] = sheet;
   return sheet;
 }
 
@@ -94,6 +163,11 @@ function getSheet_(sheetName) {
  * Đọc dòng Header (dòng 1) và trả về đối tượng { headerName: colIndex (0-based) }
  */
 function getHeaderMap_(sheet) {
+  var m = getExecMemo_();
+  var sheetName = typeof sheet.getName === 'function' ? sheet.getName() : '';
+  if (sheetName && m.headers[sheetName]) {
+    return m.headers[sheetName];
+  }
   var lastCol = sheet.getLastColumn();
   if (lastCol < 1) {
     return { map: {}, headers: [], lastCol: 0 };
@@ -106,7 +180,11 @@ function getHeaderMap_(sheet) {
       map[key] = i;
     }
   }
-  return { map: map, headers: headers, lastCol: lastCol };
+  var info = { map: map, headers: headers, lastCol: lastCol };
+  if (sheetName) {
+    m.headers[sheetName] = info;
+  }
+  return info;
 }
 
 /**
@@ -126,8 +204,11 @@ function ensureSheetHeaders_(sheetName) {
   if (lastCol === 0) {
     sheet.getRange(1, 1, 1, requiredHeaders.length).setValues([requiredHeaders]);
     styleHeaderRow_(sheet, requiredHeaders.length);
+    delete getExecMemo_().headers[sheetName];
+    getExecMemo_().sheets[sheetName] = sheet;
     return sheet;
   }
+  delete getExecMemo_().headers[sheetName];
   var headerInfo = getHeaderMap_(sheet);
   var missing = [];
   for (var i = 0; i < requiredHeaders.length; i++) {
@@ -139,7 +220,9 @@ function ensureSheetHeaders_(sheetName) {
     var startCol = headerInfo.lastCol + 1;
     sheet.getRange(1, startCol, 1, missing.length).setValues([missing]);
     styleHeaderRow_(sheet, headerInfo.lastCol + missing.length);
+    delete getExecMemo_().headers[sheetName];
   }
+  getExecMemo_().sheets[sheetName] = sheet;
   return sheet;
 }
 
@@ -236,11 +319,21 @@ function serializeCellValue_(fieldName, value) {
  * Đọc toàn bộ các dòng của Sheet thành mảng Object theo Header Mapping
  */
 function readAllRows_(sheetName) {
+  var m = getExecMemo_();
+  if (m.rows[sheetName]) {
+    return m.rows[sheetName];
+  }
   var sheet = getSheet_(sheetName);
   var lastRow = sheet.getLastRow();
-  if (lastRow < 2) return [];
+  if (lastRow < 2) {
+    m.rows[sheetName] = [];
+    return m.rows[sheetName];
+  }
   var headerInfo = getHeaderMap_(sheet);
-  if (headerInfo.lastCol < 1) return [];
+  if (headerInfo.lastCol < 1) {
+    m.rows[sheetName] = [];
+    return m.rows[sheetName];
+  }
 
   var values = sheet.getRange(2, 1, lastRow - 1, headerInfo.lastCol).getValues();
   var headerNames = [];
@@ -272,6 +365,7 @@ function readAllRows_(sheetName) {
     }
     result.push(obj);
   }
+  m.rows[sheetName] = result;
   return result;
 }
 
@@ -309,6 +403,7 @@ function appendRowObject_(sheetName, obj) {
     }
   }
   sheet.appendRow(newRow);
+  invalidateSheetMemo_(sheetName);
   return obj;
 }
 
@@ -337,6 +432,7 @@ function appendRowsBatch_(sheetName, objectsArray) {
   }
   var startRow = sheet.getLastRow() + 1;
   sheet.getRange(startRow, 1, matrix.length, headerInfo.lastCol).setValues(matrix);
+  invalidateSheetMemo_(sheetName);
   return objectsArray;
 }
 
@@ -370,6 +466,7 @@ function updateRowByKey_(sheetName, keyCol, keyValue, patchObj) {
         }
       }
       sheet.getRange(rowNumber, 1, 1, headerInfo.lastCol).setValues([currentRow]);
+      invalidateSheetMemo_(sheetName);
       var updated = { _rowIndex: rowNumber };
       for (var c = 0; c < headerInfo.lastCol; c++) {
         var hName = String(headerInfo.headers[c] || '').trim();
@@ -398,6 +495,7 @@ function deleteRowByKey_(sheetName, keyCol, keyValue) {
   for (var r = 0; r < keyValues.length; r++) {
     if (String(keyValues[r][0]) === target) {
       sheet.deleteRow(r + 2);
+      invalidateSheetMemo_(sheetName);
       return true;
     }
   }
@@ -453,16 +551,28 @@ function getCachedData_(cacheKey, ttlSeconds, loaderFn) {
 }
 
 function invalidateCache_(keys) {
+  var m = getExecMemo_();
   var cache = CacheService.getScriptCache();
   try {
     if (Array.isArray(keys)) {
       cache.removeAll(keys);
+      for (var i = 0; i < keys.length; i++) {
+        if (keys[i] === CACHE_KEYS.SETTINGS) m.settings = null;
+        if (keys[i] === CACHE_KEYS.COURTS) m.courts = null;
+        if (keys[i] === CACHE_KEYS.PRICING) m.pricing = null;
+        if (keys[i] === CACHE_KEYS.USERS) m.usersMap = null;
+      }
     } else if (keys) {
       cache.remove(keys);
+      if (keys === CACHE_KEYS.SETTINGS) m.settings = null;
+      if (keys === CACHE_KEYS.COURTS) m.courts = null;
+      if (keys === CACHE_KEYS.PRICING) m.pricing = null;
+      if (keys === CACHE_KEYS.USERS) m.usersMap = null;
     }
   } catch (e) {
     // Bỏ qua
   }
+  bumpDataVersion_();
 }
 
 /* ==================== CÁC HÀM TIỆN ÍCH CHUNG ==================== */
@@ -580,7 +690,9 @@ function normalizePhone_(phone) {
 }
 
 function getSettingsMap_() {
-  return getCachedData_(CACHE_KEYS.SETTINGS, 300, function () {
+  var m = getExecMemo_();
+  if (m.settings) return m.settings;
+  m.settings = getCachedData_(CACHE_KEYS.SETTINGS, 300, function () {
     var rows = readAllRows_(SHEET_NAMES.SETTINGS);
     var map = {};
     for (var i = 0; i < rows.length; i++) {
@@ -588,22 +700,29 @@ function getSettingsMap_() {
     }
     return map;
   });
+  return m.settings;
 }
 
 function getCourtsList_() {
-  return getCachedData_(CACHE_KEYS.COURTS, 300, function () {
+  var m = getExecMemo_();
+  if (m.courts) return m.courts;
+  m.courts = getCachedData_(CACHE_KEYS.COURTS, 300, function () {
     var rows = readAllRows_(SHEET_NAMES.COURTS);
     rows.sort(function (a, b) {
       return toNum_(a.sort_order) - toNum_(b.sort_order);
     });
     return rows;
   });
+  return m.courts;
 }
 
 function getPricingList_() {
-  return getCachedData_(CACHE_KEYS.PRICING, 300, function () {
+  var m = getExecMemo_();
+  if (m.pricing) return m.pricing;
+  m.pricing = getCachedData_(CACHE_KEYS.PRICING, 300, function () {
     return readAllRows_(SHEET_NAMES.PRICING);
   });
+  return m.pricing;
 }
 
 function getCourtById_(courtId) {
