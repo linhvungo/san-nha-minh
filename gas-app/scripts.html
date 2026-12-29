@@ -1,0 +1,1560 @@
+<script>
+(function () {
+  'use strict';
+
+  var STORAGE_TOKEN_KEY = 'snm_session_token_v1';
+  var STORAGE_LANG_KEY = 'snm_lang_v1';
+
+  var I18N = {
+    vi: {
+      navMap: 'Sơ đồ sân',
+      navSchedule: 'Lịch đặt sân',
+      navMatchmaking: 'Ghép kèo',
+      navPos: 'Nước, thuê đồ',
+      navCustomers: 'Khách hàng',
+      navFinance: 'Thu chi',
+      navReports: 'Báo cáo',
+      navSettings: 'Cài đặt',
+      navGuide: 'Hướng dẫn',
+      searchPlaceholder: 'Tìm khách, số điện thoại...',
+      newBooking: 'Đặt sân',
+      notifications: 'Thông báo',
+      close: 'Đóng',
+      logout: 'Đăng xuất',
+      roleOwner: 'Chủ sân',
+      roleStaff: 'Nhân viên',
+      kpiPlaying: 'Sân đang chơi',
+      kpiEmpty: 'Sân trống',
+      kpiSessionsToday: 'Số lượt hôm nay',
+      kpiCollectedToday: 'Tiền đã thu hôm nay'
+    },
+    en: {
+      navMap: 'Court Map',
+      navSchedule: 'Schedule',
+      navMatchmaking: 'Matchmaking',
+      navPos: 'POS & Rental',
+      navCustomers: 'Customers',
+      navFinance: 'Cashflow',
+      navReports: 'Reports',
+      navSettings: 'Settings',
+      navGuide: 'Guide',
+      searchPlaceholder: 'Search customer, phone...',
+      newBooking: 'Book court',
+      notifications: 'Alerts',
+      close: 'Close',
+      logout: 'Sign out',
+      roleOwner: 'Owner',
+      roleStaff: 'Staff',
+      kpiPlaying: 'Active courts',
+      kpiEmpty: 'Available courts',
+      kpiSessionsToday: 'Bookings today',
+      kpiCollectedToday: 'Collected today'
+    }
+  };
+
+  var ICON_PATHS = {
+    'trophy': '<path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/>',
+    'search': '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
+    'plus': '<path d="M5 12h14"/><path d="M12 5v14"/>',
+    'bell': '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>',
+    'log-out': '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/>',
+    'volume-2': '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>',
+    'volume-x': '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="22" x2="16" y1="9" y2="15"/><line x1="16" x2="22" y1="9" y2="15"/>',
+    'refresh-cw': '<path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/>',
+    'chevron-left': '<path d="m15 18-6-6 6-6"/>',
+    'chevron-right': '<path d="m9 18 6-6-6-6"/>',
+    'shield': '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>',
+    'coffee': '<path d="M17 8h1a4 4 0 1 1 0 8h-1"/><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"/><line x1="6" x2="6" y1="2" y2="4"/><line x1="10" x2="10" y1="2" y2="4"/><line x1="14" x2="14" y1="2" y2="4"/>',
+    'layout-grid': '<rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/>',
+    'calendar': '<rect width="18" height="18" x="3" y="4" rx="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/>',
+    'users': '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
+    'menu': '<line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="18" y2="18"/>',
+    'user-check': '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><polyline points="16 11 18 13 22 9"/>',
+    'wallet': '<path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"/><path d="M3 5v14a2 2 0 0 0 2 2h16v-5"/><path d="M18 12a2 2 0 0 0 0 4h4v-4Z"/>',
+    'bar-chart-3': '<path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/>',
+    'settings': '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>',
+    'help-circle': '<circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" x2="12.01" y1="17" y2="17"/>',
+    'globe': '<circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/>',
+    'x': '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>'
+  };
+
+  function pad2(n) {
+    return n < 10 ? '0' + n : String(n);
+  }
+
+  function localTodayStr() {
+    var d = new Date();
+    return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+  }
+
+  function addDays(dateStr, delta) {
+    var parts = String(dateStr).split('-');
+    var d = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]), 12, 0, 0);
+    d.setDate(d.getDate() + delta);
+    return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+  }
+
+  function timeToMin(str) {
+    if (!str) return 0;
+    var p = String(str).split(':');
+    return Number(p[0] || 0) * 60 + Number(p[1] || 0);
+  }
+
+  function minToTime(mins) {
+    var m = Math.max(0, Math.min(24 * 60, Math.round(mins)));
+    return pad2(Math.floor(m / 60)) + ':' + pad2(m % 60);
+  }
+
+  function nextHalfHourStr() {
+    var d = new Date();
+    var m = d.getHours() * 60 + d.getMinutes();
+    var rounded = Math.ceil(m / 30) * 30;
+    if (rounded >= 22 * 60 + 30) rounded = 22 * 60;
+    return minToTime(rounded);
+  }
+
+  function copyTextToClipboard(text) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      return navigator.clipboard.writeText(text);
+    }
+    return new Promise(function (resolve) {
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.left = '-9999px';
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      try { document.execCommand('copy'); } catch (e) {}
+      document.body.removeChild(ta);
+      resolve();
+    });
+  }
+
+  var AppIcon = {
+    props: { name: { type: String, required: true } },
+    computed: {
+      pathHtml: function () { return ICON_PATHS[this.name] || ICON_PATHS['layout-grid']; }
+    },
+    template: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" v-html="pathHtml"></svg>'
+  };
+
+  var weeklyChartInst = null;
+  var courtChartInst = null;
+  var audioCtx = null;
+  var lastBellAtMap = {};
+  var customerSearchTimer = null;
+  var cmdSearchTimer = null;
+
+  var app = Vue.createApp({
+    components: { 'app-icon': AppIcon },
+    data: function () {
+      var today = localTodayStr();
+      var startOfMonth = today.substring(0, 7) + '-01';
+      return {
+        token: '',
+        user: null,
+        publicInfo: { venue_name: 'Sân Nhà Mình', venue_phone: '', venue_address: '' },
+        lang: localStorage.getItem(STORAGE_LANG_KEY) || 'vi',
+        loginForm: { username: '', password: '' },
+        loginError: '',
+        loginLoading: false,
+        globalLoading: false,
+        currentView: 'map',
+        showNotifications: false,
+        showMobileMore: false,
+        todayStr: today,
+        nowMs: Date.now(),
+        currentClock: '',
+        audioEnabled: true,
+        mutedBookings: {},
+
+        settings: {},
+        courtsList: [],
+        pricingList: [],
+        inventoryList: [],
+        lowStockItems: [],
+        usersList: [],
+
+        courtMap: {
+          date: today,
+          kpis: { playing_count: 0, empty_count: 0, total_sessions_today: 0, collected_today: 0 },
+          courts: [],
+          upcoming: [],
+          unpaid: []
+        },
+
+        // Schedule & Recurring
+        scheduleMode: 'day',
+        scheduleDate: today,
+        scheduleCourtFilter: '',
+        scheduleBookings: [],
+        draggedBooking: null,
+        dragOverKey: '',
+        recurringForm: {
+          court_id: '',
+          start_date: today,
+          start_time: '18:00',
+          duration_hours: 2,
+          days_of_week: [2, 4],
+          num_weeks: 12,
+          customer_name: '',
+          customer_phone: '',
+          custom_price: '',
+          note: ''
+        },
+        recurringPreview: null,
+        dowOptions: [
+          { value: 1, label: 'T2' }, { value: 2, label: 'T3' }, { value: 3, label: 'T4' },
+          { value: 4, label: 'T5' }, { value: 5, label: 'T6' }, { value: 6, label: 'T7' },
+          { value: 0, label: 'CN' }
+        ],
+
+        // Matchmaking
+        matchList: [],
+        selectedMatch: null,
+        matchModal: {
+          open: false,
+          form: { court_id: '', play_date: today, start_time: '18:00', end_time: '20:00', skill_level: 'TB - Khá', needed_players: 4, fee_per_player: 0 }
+        },
+        participantModal: { open: false, match_id: '', name: '', phone: '' },
+
+        // POS & Inventory
+        posTab: 'retail',
+        posCart: [],
+        posCustomerName: '',
+        posPayMethod: 'CASH',
+        importModal: { open: false, item_id: '', item_name: '', qty: 10, unit_cost: 0, record_expense: true, payment_method: 'CASH' },
+        itemModal: { open: false, form: {} },
+
+        // Customers
+        customerSearch: '',
+        customerDebtOnly: false,
+        customerList: [],
+        customerModal: { open: false, data: null, payAmount: 0, payMethod: 'CASH' },
+
+        // Finance (OWNER)
+        financeTab: 'income',
+        financeFilter: { startDate: startOfMonth, endDate: today },
+        financeData: { summary: { total_income: 0, total_expense: 0, net_balance: 0, transfer_income: 0, cash_income: 0 }, incomes: [], expenses: [] },
+        expenseModal: { open: false, form: { amount: 0, category: 'ELECTRIC_WATER', payment_method: 'CASH', tx_date: today, recipient: '', description: '' } },
+
+        // Reports (OWNER)
+        reportFilter: { startDate: startOfMonth, endDate: today, sportType: 'ALL' },
+        reportData: {
+          kpis: { total_revenue: 0, court_revenue: 0, items_revenue: 0, booked_hours: 0, capacity_hours: 0, occupancy_pct: 0, total_expense: 0, net_profit: 0, total_debt: 0 },
+          weekly_revenue: [],
+          court_revenue: [],
+          heatmap: { days: [], hours: [], counts: {}, maxCount: 0 },
+          top_customers: []
+        },
+        heatmapModal: { open: false, title: '', items: [] },
+
+        // Settings (OWNER)
+        settingsTab: 'venue',
+        settingsForm: {},
+        courtModal: { open: false, form: {} },
+        pricingModal: { open: false, form: {} },
+        userModal: { open: false, form: {} },
+        resetPwdModal: { open: false, user_id: '', username: '', new_password: '' },
+
+        // Booking modal & detail drawer
+        bookingModal: {
+          open: false,
+          form: {
+            play_date: today, start_time: nextHalfHourStr(), end_time: '', court_id: '',
+            customer_name: '', customer_phone: '', deposit_amount: 0, deposit_method: 'CASH',
+            discount_amount: 0, custom_price: '', note: '', check_in_now: false
+          },
+          availability: [],
+          suggestions: [],
+          previewFee: 0,
+          feeBreakdown: []
+        },
+        detailModal: {
+          open: false,
+          tab: 'checkout',
+          data: null,
+          addItems: {},
+          splitCount: 2,
+          payAmount: 0,
+          method: 'CASH',
+          cashGiven: 0,
+          completeCourt: true
+        },
+
+        // Global utils
+        cmdModal: { open: false, query: '', results: [] },
+        confirmModal: { open: false, title: '', message: '', confirmText: 'Xác nhận', onConfirm: null },
+        toasts: [],
+        receiptData: null,
+
+        guideSteps: [
+          { title: 'Khởi tạo sân & bảng giá', desc: 'Chủ sân vào Cài đặt để cập nhật tên sân, địa chỉ, tài khoản VietQR và giá giờ thường / cao điểm.' },
+          { title: 'Đặt sân nhanh', desc: 'Bấm trực tiếp thẻ sân trống hoặc nút + Đặt sân. Hệ thống tự khóa sân trùng lịch.' },
+          { title: 'Nhận sân 1 chạm', desc: 'Khi khách tới, bấm Nhận sân ở cột Khách sắp tới để bắt đầu chạy đồng hồ.' },
+          { title: 'Theo dõi quá giờ', desc: 'Thẻ chuyển Vàng khi sắp hết giờ, nháy Đỏ và kêu chuông khi quá giờ.' },
+          { title: 'Gọi nước & thuê vợt', desc: 'Mở chi tiết sân -> Nước / Thuê đồ để cộng vào hóa đơn sân và trừ kho tự động.' },
+          { title: 'Thu tiền & VietQR', desc: 'Hỗ trợ chia tiền N người, tính tiền thối tiền mặt, quét VietQR động và ghi nợ.' },
+          { title: 'Lịch cố định thông minh', desc: 'Tạo chuỗi đặt lặp nhiều tuần, tự giảm giá cố định và bỏ qua ngày bị trùng.' },
+          { title: 'Ghép kèo & Zalo', desc: 'Mở kèo, thu tiền lẻ từng người và chép nhanh mẫu tin tuyển gửi nhóm Zalo.' },
+          { title: 'Báo cáo & Sổ thu chi', desc: 'Chủ sân theo dõi lãi thật, tỷ lệ lấp sân, biểu đồ tuần và bảng nhiệt giờ đông.' }
+        ],
+        guideFaqs: [
+          { q: 'Đổi bảng giá có làm sai tiền các đơn cũ không?', a: 'Không. Tiền sân được đóng băng lịch sử ngay khi đặt. Giá mới chỉ áp dụng cho các lượt đặt mới.' },
+          { q: 'Hai nhân viên bấm đặt cùng 1 sân cùng lúc thì sao?', a: 'Máy chủ sử dụng khóa LockService: ai lưu trước được trước, người sau nhận thông báo trùng lịch rõ ràng.' },
+          { q: 'Tôi chèn thêm cột ghi chú trong Google Sheets có làm lỗi web không?', a: 'Không. Lớp truy xuất dữ liệu đọc/ghi theo tên cột ở dòng 1 nên chèn thêm cột tùy ý vẫn chạy chuẩn.' },
+          { q: 'Thu nợ FIFO hoạt động thế nào?', a: 'Khi khách trả một phần nợ, hệ thống tự gạch từ buổi nợ cũ nhất trước cho đến hết số tiền đã thu.' }
+        ]
+      };
+    },
+    computed: {
+      visibleNavItems: function () {
+        var isOwner = this.user && this.user.role === 'OWNER';
+        var all = [
+          { id: 'map', labelKey: 'navMap', icon: 'layout-grid', ownerOnly: false },
+          { id: 'schedule', labelKey: 'navSchedule', icon: 'calendar', ownerOnly: false },
+          { id: 'matchmaking', labelKey: 'navMatchmaking', icon: 'users', ownerOnly: false },
+          { id: 'pos', labelKey: 'navPos', icon: 'coffee', ownerOnly: false },
+          { id: 'customers', labelKey: 'navCustomers', icon: 'user-check', ownerOnly: false },
+          { id: 'finance', labelKey: 'navFinance', icon: 'wallet', ownerOnly: true },
+          { id: 'reports', labelKey: 'navReports', icon: 'bar-chart-3', ownerOnly: true },
+          { id: 'settings', labelKey: 'navSettings', icon: 'settings', ownerOnly: true },
+          { id: 'guide', labelKey: 'navGuide', icon: 'help-circle', ownerOnly: false }
+        ];
+        return all.filter(function (i) { return !i.ownerOnly || isOwner; });
+      },
+      activeCourts: function () {
+        return this.courtsList.filter(function (c) { return c.is_active; });
+      },
+      activeInventory: function () {
+        return this.inventoryList.filter(function (i) { return i.is_active; });
+      },
+      overdueCourtsList: function () {
+        var self = this;
+        var out = [];
+        for (var i = 0; i < this.courtMap.courts.length; i++) {
+          var ct = this.courtMap.courts[i];
+          if (ct.active_booking && self.isCourtOverdue(ct.active_booking)) {
+            out.push({
+              booking_id: ct.active_booking.booking_id,
+              court_name: ct.court_name,
+              customer_name: ct.active_booking.customer_name,
+              end_time: ct.active_booking.end_time
+            });
+          }
+        }
+        return out;
+      },
+      totalAlertCount: function () {
+        return this.overdueCourtsList.length + this.lowStockItems.length;
+      },
+      todayDisplay: function () {
+        var d = new Date();
+        var days = ['Chủ nhật', 'Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7'];
+        return days[d.getDay()] + ', ' + pad2(d.getDate()) + '/' + pad2(d.getMonth() + 1) + '/' + d.getFullYear();
+      },
+      timelineSlots: function () {
+        var startM = timeToMin(this.settings.open_time || '05:00');
+        var endM = timeToMin(this.settings.close_time || '23:00');
+        var slots = [];
+        for (var m = startM; m < endM; m += 30) {
+          slots.push(minToTime(m));
+        }
+        return slots;
+      },
+      timelineNowTopPx: function () {
+        var startM = timeToMin(this.settings.open_time || '05:00');
+        var endM = timeToMin(this.settings.close_time || '23:00');
+        var d = new Date(this.nowMs);
+        var nowM = d.getHours() * 60 + d.getMinutes();
+        if (nowM < startM || nowM > endM) return null;
+        return ((nowM - startM) / 30) * 40;
+      },
+      weekDaysList: function () {
+        var labels = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
+        var list = [];
+        for (var i = 0; i < 7; i++) {
+          var dt = addDays(this.scheduleDate, i);
+          var p = dt.split('-');
+          var dow = new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]), 12).getDay();
+          list.push({ date: dt, label: labels[dow] });
+        }
+        return list;
+      },
+      posCartTotal: function () {
+        var sum = 0;
+        for (var i = 0; i < this.posCart.length; i++) {
+          sum += this.posCart[i].sell_price * this.posCart[i].qty;
+        }
+        return sum;
+      }
+    },
+    mounted: function () {
+      var self = this;
+      this.updateClock();
+      setInterval(function () {
+        self.nowMs = Date.now();
+        self.updateClock();
+        self.checkOverdueBell();
+      }, 1000);
+
+      // Lắng nghe phím tắt Ctrl+K / Cmd+K & ESC
+      window.addEventListener('keydown', function (e) {
+        if ((e.ctrlKey || e.metaKey) && String(e.key).toLowerCase() === 'k') {
+          if (self.user) {
+            e.preventDefault();
+            self.openCommandPalette();
+          }
+        } else if (e.key === 'Escape') {
+          self.cmdModal.open = false;
+          self.showNotifications = false;
+          self.showMobileMore = false;
+        }
+      });
+
+      // Lấy thông tin công khai và tự động khôi phục session nếu còn hạn
+      this.callGas('getPublicInfo', {}, true).then(function (info) {
+        if (info) self.publicInfo = info;
+      }).catch(function () {});
+
+      var savedToken = localStorage.getItem(STORAGE_TOKEN_KEY);
+      if (savedToken) {
+        this.token = savedToken;
+        this.loadBootstrap();
+      }
+
+      // Làm mới sơ đồ sân định kỳ mỗi 60 giây khi đang mở
+      setInterval(function () {
+        if (self.user && self.currentView === 'map') {
+          self.refreshCourtMap(true);
+        }
+      }, 60000);
+    },
+    methods: {
+      t: function (key) {
+        var dict = I18N[this.lang] || I18N.vi;
+        return dict[key] || I18N.vi[key] || key;
+      },
+      toggleLang: function () {
+        if (!this.user || this.user.role !== 'OWNER') return;
+        this.lang = this.lang === 'vi' ? 'en' : 'vi';
+        localStorage.setItem(STORAGE_LANG_KEY, this.lang);
+      },
+      formatVnd: function (num) {
+        var n = Math.round(Number(num || 0));
+        return n.toLocaleString('vi-VN') + ' đ';
+      },
+      toast: function (text, type) {
+        var id = Date.now() + Math.random();
+        this.toasts.push({ id: id, text: text, type: type || 'success' });
+        var self = this;
+        setTimeout(function () {
+          self.toasts = self.toasts.filter(function (x) { return x.id !== id; });
+        }, 3500);
+      },
+      askConfirm: function (title, message, onConfirm, confirmText) {
+        this.confirmModal = {
+          open: true,
+          title: title,
+          message: message,
+          confirmText: confirmText || 'Xác nhận',
+          onConfirm: onConfirm
+        };
+      },
+      runConfirmAction: function () {
+        var fn = this.confirmModal.onConfirm;
+        this.confirmModal.open = false;
+        if (typeof fn === 'function') fn();
+      },
+      callGas: function (action, payload, silent) {
+        var self = this;
+        if (!silent) this.globalLoading = true;
+        return new Promise(function (resolve, reject) {
+          if (typeof google === 'undefined' || !google.script || !google.script.run) {
+            if (!silent) self.globalLoading = false;
+            reject(new Error('Không tìm thấy môi trường google.script.run (hãy mở từ URL WebApp Google Apps Script).'));
+            return;
+          }
+          google.script.run
+            .withSuccessHandler(function (res) {
+              if (!silent) self.globalLoading = false;
+              if (res && res.ok) {
+                resolve(res.data);
+              } else {
+                var errMsg = (res && res.error) ? res.error : 'Có lỗi xảy ra.';
+                if (res && res.code === 'UNAUTHORIZED') {
+                  self.clearSession();
+                  self.toast(errMsg, 'error');
+                }
+                reject(new Error(errMsg));
+              }
+            })
+            .withFailureHandler(function (err) {
+              if (!silent) self.globalLoading = false;
+              reject(err instanceof Error ? err : new Error(String(err && err.message ? err.message : err)));
+            })
+            .apiDispatcher(action, payload || {}, self.token);
+        });
+      },
+      updateClock: function () {
+        var d = new Date(this.nowMs);
+        this.currentClock = pad2(d.getHours()) + ':' + pad2(d.getMinutes()) + ':' + pad2(d.getSeconds());
+        this.todayStr = localTodayStr();
+      },
+      buildQrUrl: function (amount, note) {
+        var bin = String(this.settings.bank_bin || '970436').trim();
+        var acc = String(this.settings.bank_account_no || '').trim();
+        var accName = String(this.settings.bank_account_name || '').trim();
+        if (!bin || !acc) return '';
+        return 'https://img.vietqr.io/image/' +
+          encodeURIComponent(bin) + '-' + encodeURIComponent(acc) +
+          '-compact2.png?amount=' + Math.max(0, Math.round(Number(amount || 0))) +
+          '&addInfo=' + encodeURIComponent(String(note || 'Thanh toan san')) +
+          '&accountName=' + encodeURIComponent(accName);
+      },
+      buildPreviewSettingsQr: function () {
+        var bin = String(this.settingsForm.bank_bin || '970436').trim();
+        var acc = String(this.settingsForm.bank_account_no || '').trim();
+        var accName = String(this.settingsForm.bank_account_name || '').trim();
+        return 'https://img.vietqr.io/image/' + encodeURIComponent(bin) + '-' + encodeURIComponent(acc) +
+          '-compact2.png?amount=100000&addInfo=Thu%20nghiem%20QR&accountName=' + encodeURIComponent(accName);
+      },
+
+      /* ==================== AUTH ==================== */
+      fillDemoLogin: function (uname) {
+        this.loginForm.username = uname;
+        this.loginForm.password = '123456';
+      },
+      submitLogin: function () {
+        var self = this;
+        this.loginError = '';
+        this.loginLoading = true;
+        this.callGas('login', { username: this.loginForm.username, password: this.loginForm.password }, true)
+          .then(function (data) {
+            self.token = data.token;
+            self.user = data.user;
+            localStorage.setItem(STORAGE_TOKEN_KEY, data.token);
+            if (data.user.role !== 'OWNER') {
+              self.lang = 'vi';
+            }
+            self.loginLoading = false;
+            return self.loadBootstrap();
+          })
+          .catch(function (err) {
+            self.loginLoading = false;
+            self.loginError = err.message;
+          });
+      },
+      clearSession: function () {
+        this.token = '';
+        this.user = null;
+        localStorage.removeItem(STORAGE_TOKEN_KEY);
+      },
+      logout: function () {
+        var self = this;
+        this.callGas('logout', {}, true).finally(function () {
+          self.clearSession();
+          self.showMobileMore = false;
+          self.loginForm = { username: '', password: '' };
+        });
+      },
+      loadBootstrap: function () {
+        var self = this;
+        return this.callGas('getBootstrap', {}).then(function (data) {
+          self.user = data.user;
+          self.todayStr = data.today;
+          self.settings = data.settings || {};
+          self.settingsForm = Object.assign({}, self.settings);
+          self.courtsList = data.courts || [];
+          self.pricingList = data.pricing || [];
+          self.inventoryList = data.inventory || [];
+          self.lowStockItems = data.lowStockItems || [];
+          self.courtMap = data.courtMap || self.courtMap;
+          if (!self.recurringForm.court_id && self.activeCourts.length > 0) {
+            self.recurringForm.court_id = self.activeCourts[0].court_id;
+          }
+        }).catch(function () {
+          self.clearSession();
+        });
+      },
+      navigateTo: function (viewId) {
+        if ((viewId === 'finance' || viewId === 'reports' || viewId === 'settings') && (!this.user || this.user.role !== 'OWNER')) {
+          this.toast('Chức năng chỉ dành cho Chủ sân.', 'error');
+          return;
+        }
+        this.currentView = viewId;
+        this.showNotifications = false;
+        if (viewId === 'map') this.refreshCourtMap();
+        if (viewId === 'schedule') this.loadSchedule();
+        if (viewId === 'matchmaking') this.loadMatchmaking();
+        if (viewId === 'pos') this.loadInventory();
+        if (viewId === 'customers') this.loadCustomers();
+        if (viewId === 'finance') this.loadFinance();
+        if (viewId === 'reports') this.loadReports();
+        if (viewId === 'settings') {
+          this.settingsForm = Object.assign({}, this.settings);
+          if (this.settingsTab === 'users') this.loadUsers();
+        }
+      },
+
+      /* ==================== SƠ ĐỒ SÂN & REAL-TIME TIMER ==================== */
+      refreshCourtMap: function (silent) {
+        var self = this;
+        this.callGas('getCourtMap', { date: this.todayStr }, silent).then(function (data) {
+          self.courtMap = data;
+        }).catch(function (err) {
+          if (!silent) self.toast(err.message, 'error');
+        });
+      },
+      getCourtName: function (courtId) {
+        for (var i = 0; i < this.courtsList.length; i++) {
+          if (this.courtsList[i].court_id === courtId) return this.courtsList[i].court_name;
+        }
+        return courtId;
+      },
+      getBookingTotal: function (bk) {
+        return Math.max(0, Number(bk.court_fee || 0) + Number(bk.items_fee || 0) - Number(bk.discount_amount || 0));
+      },
+      getBookingRemainingMinutes: function (bk) {
+        if (!bk || bk.play_date !== this.todayStr) return 9999;
+        var d = new Date(this.nowMs);
+        var nowSec = d.getHours() * 3600 + d.getMinutes() * 60 + d.getSeconds();
+        var endSec = timeToMin(bk.end_time) * 60;
+        return (endSec - nowSec) / 60;
+      },
+      isCourtOverdue: function (bk) {
+        return bk && bk.status === 'PLAYING' && this.getBookingRemainingMinutes(bk) <= 0;
+      },
+      isCourtWarning: function (bk) {
+        var warnMin = Number(this.settings.warn_before_minutes || 15);
+        var rem = this.getBookingRemainingMinutes(bk);
+        return bk && bk.status === 'PLAYING' && rem > 0 && rem <= warnMin;
+      },
+      getCourtCardClass: function (court) {
+        if (!court.active_booking) return '';
+        if (this.isCourtOverdue(court.active_booking)) return 'court-overdue';
+        if (this.isCourtWarning(court.active_booking)) return 'court-warning';
+        return 'court-playing';
+      },
+      getCourtStateLabel: function (court) {
+        if (!court.active_booking) return 'Trống';
+        if (this.isCourtOverdue(court.active_booking)) return 'Quá giờ';
+        if (this.isCourtWarning(court.active_booking)) return 'Sắp hết giờ';
+        return 'Đang chơi';
+      },
+      getElapsedTimerText: function (bk) {
+        var d = new Date(this.nowMs);
+        var nowSec = d.getHours() * 3600 + d.getMinutes() * 60 + d.getSeconds();
+        var startSec = timeToMin(bk.start_time) * 60;
+        var endSec = timeToMin(bk.end_time) * 60;
+        var elapsed = Math.max(0, nowSec - startSec);
+        var h = Math.floor(elapsed / 3600);
+        var m = Math.floor((elapsed % 3600) / 60);
+        var s = elapsed % 60;
+        var prefix = nowSec > endSec ? 'Quá ' : '';
+        if (nowSec > endSec) {
+          var ov = nowSec - endSec;
+          return prefix + pad2(Math.floor(ov / 60)) + ':' + pad2(ov % 60);
+        }
+        return (h > 0 ? pad2(h) + ':' : '') + pad2(m) + ':' + pad2(s);
+      },
+      getCourtProgress: function (bk) {
+        var d = new Date(this.nowMs);
+        var nowSec = d.getHours() * 3600 + d.getMinutes() * 60 + d.getSeconds();
+        var startSec = timeToMin(bk.start_time) * 60;
+        var endSec = timeToMin(bk.end_time) * 60;
+        var total = Math.max(60, endSec - startSec);
+        return Math.max(0, Math.min(1, (nowSec - startSec) / total));
+      },
+      toggleMuteBooking: function (bookingId) {
+        this.mutedBookings[bookingId] = !this.mutedBookings[bookingId];
+      },
+      checkOverdueBell: function () {
+        if (!this.user || !this.audioEnabled) return;
+        var now = Date.now();
+        for (var i = 0; i < this.overdueCourtsList.length; i++) {
+          var bid = this.overdueCourtsList[i].booking_id;
+          if (this.mutedBookings[bid]) continue;
+          if (!lastBellAtMap[bid] || now - lastBellAtMap[bid] >= 30000) {
+            lastBellAtMap[bid] = now;
+            this.playChime();
+            break;
+          }
+        }
+      },
+      playChime: function () {
+        try {
+          var AudioCtor = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtor) return;
+          if (!audioCtx) audioCtx = new AudioCtor();
+          if (audioCtx.state === 'suspended') return;
+          var osc = audioCtx.createOscillator();
+          var gain = audioCtx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(880, audioCtx.currentTime);
+          osc.frequency.setValueAtTime(1108, audioCtx.currentTime + 0.14);
+          gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.55);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start();
+          osc.stop(audioCtx.currentTime + 0.6);
+        } catch (e) {}
+      },
+
+      /* ==================== ĐẶT SÂN, NHẬN SÂN & THU TIỀN ==================== */
+      openNewBookingModal: function (prefill) {
+        prefill = prefill || {};
+        var startT = prefill.start_time || nextHalfHourStr();
+        var endT = minToTime(Math.min(23 * 60, timeToMin(startT) + 60));
+        this.bookingModal.form = {
+          play_date: prefill.play_date || this.todayStr,
+          start_time: startT,
+          end_time: endT,
+          court_id: prefill.court_id || (this.activeCourts[0] ? this.activeCourts[0].court_id : ''),
+          customer_name: '',
+          customer_phone: '',
+          deposit_amount: 0,
+          deposit_method: 'CASH',
+          discount_amount: 0,
+          custom_price: '',
+          note: '',
+          check_in_now: false
+        };
+        this.bookingModal.suggestions = [];
+        this.bookingModal.open = true;
+        this.refreshModalAvailability();
+      },
+      applyQuickDuration: function (hours) {
+        var s = timeToMin(this.bookingModal.form.start_time);
+        this.bookingModal.form.end_time = minToTime(Math.min(24 * 60, s + Math.round(hours * 60)));
+        this.refreshModalAvailability();
+      },
+      refreshModalAvailability: function () {
+        var self = this;
+        var f = this.bookingModal.form;
+        if (!f.play_date || !f.start_time || !f.end_time || timeToMin(f.end_time) <= timeToMin(f.start_time)) return;
+        this.callGas('checkCourtAvailability', {
+          playDate: f.play_date,
+          startTime: f.start_time,
+          endTime: f.end_time
+        }, true).then(function (list) {
+          self.bookingModal.availability = list;
+          var cur = list.find(function (x) { return x.court_id === f.court_id; });
+          if (!cur || !cur.available) {
+            var firstFree = list.find(function (x) { return x.available; });
+            f.court_id = firstFree ? firstFree.court_id : '';
+          }
+          self.refreshModalFee();
+        }).catch(function () {});
+      },
+      refreshModalFee: function () {
+        var self = this;
+        var f = this.bookingModal.form;
+        if (!f.court_id || !f.play_date || !f.start_time || !f.end_time) return;
+        if (timeToMin(f.end_time) <= timeToMin(f.start_time)) return;
+        this.callGas('previewCourtFee', {
+          courtId: f.court_id,
+          playDate: f.play_date,
+          startTime: f.start_time,
+          endTime: f.end_time,
+          bookingType: 'SINGLE',
+          customPrice: f.custom_price
+        }, true).then(function (res) {
+          self.bookingModal.previewFee = res.court_fee;
+          self.bookingModal.feeBreakdown = res.breakdown || [];
+        }).catch(function () {});
+      },
+      searchBookingCustomer: function () {
+        var self = this;
+        var q = this.bookingModal.form.customer_phone || this.bookingModal.form.customer_name;
+        clearTimeout(customerSearchTimer);
+        if (!q || q.length < 2) {
+          this.bookingModal.suggestions = [];
+          return;
+        }
+        customerSearchTimer = setTimeout(function () {
+          self.callGas('searchCustomers', { query: q }, true).then(function (res) {
+            self.bookingModal.suggestions = res || [];
+          }).catch(function () {});
+        }, 250);
+      },
+      pickCustomerSuggestion: function (sg) {
+        this.bookingModal.form.customer_name = sg.customer_name;
+        this.bookingModal.form.customer_phone = sg.phone;
+        this.bookingModal.suggestions = [];
+      },
+      submitCreateBooking: function () {
+        var self = this;
+        if (!this.bookingModal.form.court_id) {
+          this.toast('Vui lòng chọn sân đang trống.', 'error');
+          return;
+        }
+        this.callGas('createBooking', this.bookingModal.form).then(function () {
+          self.bookingModal.open = false;
+          self.toast('Đã lưu lịch đặt sân thành công.');
+          self.refreshCourtMap(true);
+          if (self.currentView === 'schedule') self.loadSchedule();
+        }).catch(function (err) {
+          self.toast(err.message, 'error');
+          self.refreshModalAvailability();
+        });
+      },
+      checkIn: function (bookingId, fromDetail) {
+        var self = this;
+        this.callGas('checkInBooking', { bookingId: bookingId }).then(function () {
+          self.toast('Đã nhận sân. Đồng hồ bắt đầu chạy.');
+          self.refreshCourtMap(true);
+          if (fromDetail) self.openBookingDetail(bookingId);
+          if (self.currentView === 'schedule') self.loadSchedule();
+        }).catch(function (err) {
+          self.toast(err.message, 'error');
+        });
+      },
+      openBookingDetail: function (bookingId) {
+        var self = this;
+        this.callGas('getBookingDetail', { bookingId: bookingId }).then(function (data) {
+          self.detailModal.data = data;
+          self.detailModal.addItems = {};
+          self.detailModal.payAmount = data.remaining_amount;
+          self.detailModal.cashGiven = data.remaining_amount;
+          self.detailModal.method = 'CASH';
+          self.detailModal.completeCourt = true;
+          self.detailModal.tab = 'checkout';
+          self.detailModal.open = true;
+        }).catch(function (err) {
+          self.toast(err.message, 'error');
+        });
+      },
+      extend30: function (bookingId) {
+        var self = this;
+        this.callGas('extendBooking30', { bookingId: bookingId }).then(function (res) {
+          self.toast('Đã gia hạn +30 phút (+' + self.formatVnd(res.added_fee) + ').');
+          self.openBookingDetail(bookingId);
+          self.refreshCourtMap(true);
+          if (self.currentView === 'schedule') self.loadSchedule();
+        }).catch(function (err) {
+          self.toast(err.message, 'error');
+        });
+      },
+      bumpDetailItemQty: function (itemId) {
+        var cur = this.detailModal.addItems[itemId] || 0;
+        this.detailModal.addItems = Object.assign({}, this.detailModal.addItems, (function (o) { o[itemId] = cur + 1; return o; })({}));
+      },
+      saveDetailItems: function () {
+        var self = this;
+        var items = [];
+        Object.keys(this.detailModal.addItems).forEach(function (id) {
+          if (self.detailModal.addItems[id] > 0) items.push({ item_id: id, qty: self.detailModal.addItems[id] });
+        });
+        if (items.length === 0) {
+          this.toast('Chưa chọn món nào.', 'warning');
+          return;
+        }
+        var bid = this.detailModal.data.booking.booking_id;
+        this.callGas('addOrderItemsToBooking', { bookingId: bid, items: items }).then(function () {
+          self.toast('Đã thêm nước/thuê đồ vào hóa đơn.');
+          self.loadInventory(true);
+          self.refreshCourtMap(true);
+          self.openBookingDetail(bid);
+        }).catch(function (err) {
+          self.toast(err.message, 'error');
+        });
+      },
+      submitCheckout: function () {
+        var self = this;
+        var bid = this.detailModal.data.booking.booking_id;
+        this.callGas('checkoutBooking', {
+          booking_id: bid,
+          pay_amount: this.detailModal.payAmount,
+          payment_method: this.detailModal.method,
+          complete_court: this.detailModal.completeCourt
+        }).then(function (res) {
+          self.detailModal.open = false;
+          if (res.remaining_debt > 0) {
+            self.toast('Đã thu ' + self.formatVnd(res.collected) + ' (ghi nợ ' + self.formatVnd(res.remaining_debt) + ').');
+          } else {
+            self.toast('Đã thanh toán đầy đủ và trả sân.');
+          }
+          self.refreshCourtMap(true);
+          if (self.currentView === 'schedule') self.loadSchedule();
+        }).catch(function (err) {
+          self.toast(err.message, 'error');
+        });
+      },
+      confirmCancelBooking: function (bk) {
+        var self = this;
+        var msg = bk.series_id
+          ? 'Lượt đặt này thuộc chuỗi cố định. Hệ thống sẽ chỉ hủy đúng lượt ngày ' + bk.play_date + ' (' + bk.start_time + '-' + bk.end_time + '), các buổi khác vẫn giữ nguyên.'
+          : 'Xác nhận hủy lịch đặt sân của ' + bk.customer_name + '?';
+        this.askConfirm('Hủy lượt đặt sân', msg, function () {
+          self.callGas('cancelBooking', { bookingId: bk.booking_id }).then(function () {
+            self.detailModal.open = false;
+            self.toast('Đã hủy lượt đặt.');
+            self.refreshCourtMap(true);
+            if (self.currentView === 'schedule') self.loadSchedule();
+          }).catch(function (err) {
+            self.toast(err.message, 'error');
+          });
+        }, 'Hủy lượt này');
+      },
+      copyBookingZalo: function (detail) {
+        var bk = detail.booking;
+        var msg = 'XÁC NHẬN ĐẶT SÂN - ' + (this.settings.venue_name || 'Sân Nhà Mình') + '\n' +
+          'Sân: ' + detail.court_name + '\n' +
+          'Ngày: ' + bk.play_date + '\n' +
+          'Giờ: ' + bk.start_time + ' - ' + bk.end_time + ' (' + bk.duration_hours + 'h)\n' +
+          'Khách: ' + bk.customer_name + '\n' +
+          'Tổng tiền: ' + this.formatVnd(detail.total_due) +
+          (bk.deposit_amount > 0 ? '\nĐã cọc: ' + this.formatVnd(bk.deposit_amount) : '') +
+          '\nĐịa chỉ: ' + (this.settings.venue_address || '');
+        var self = this;
+        copyTextToClipboard(msg).then(function () {
+          self.toast('Đã chép tin nhắn xác nhận để dán vào Zalo.');
+        });
+      },
+      printReceipt: function (detail) {
+        this.receiptData = detail;
+        this.$nextTick(function () {
+          document.body.classList.add('printing-receipt');
+          window.print();
+          setTimeout(function () {
+            document.body.classList.remove('printing-receipt');
+          }, 500);
+        });
+      },
+
+      /* ==================== LỊCH TIMELINE & DRAG-DROP ==================== */
+      shiftScheduleDate: function (dir) {
+        var step = this.scheduleMode === 'week' ? dir * 7 : dir;
+        this.scheduleDate = addDays(this.scheduleDate, step);
+        this.loadSchedule();
+      },
+      loadSchedule: function () {
+        var self = this;
+        var start = this.scheduleDate;
+        var end = this.scheduleMode === 'week' ? addDays(this.scheduleDate, 6) : this.scheduleDate;
+        this.callGas('getBookings', {
+          startDate: start,
+          endDate: end,
+          courtId: this.scheduleMode === 'week' ? this.scheduleCourtFilter : ''
+        }).then(function (list) {
+          self.scheduleBookings = list || [];
+        }).catch(function (err) {
+          self.toast(err.message, 'error');
+        });
+      },
+      isPeakSlot: function (sportType, dateStr, slot) {
+        var p = dateStr.split('-');
+        var dow = new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]), 12).getDay();
+        var dayType = (dow === 0 || dow === 6) ? 'WEEKEND' : 'WEEKDAY';
+        var slotM = timeToMin(slot);
+        for (var i = 0; i < this.pricingList.length; i++) {
+          var r = this.pricingList[i];
+          if (r.sport_type === sportType && r.day_type === dayType && r.is_peak) {
+            if (slotM >= timeToMin(r.start_time) && slotM < timeToMin(r.end_time)) return true;
+          }
+        }
+        return false;
+      },
+      getDayCourtBookings: function (courtId) {
+        return this.scheduleBookings.filter(function (b) {
+          return b.court_id === courtId && b.play_date === this.scheduleDate;
+        }, this);
+      },
+      getWeekDayBookings: function (dateStr) {
+        return this.scheduleBookings.filter(function (b) { return b.play_date === dateStr; });
+      },
+      getTimelineEventStyle: function (bk) {
+        var openM = timeToMin(this.settings.open_time || '05:00');
+        var sM = timeToMin(bk.start_time);
+        var eM = timeToMin(bk.end_time);
+        var top = ((sM - openM) / 30) * 40 + 2;
+        var height = Math.max(28, ((eM - sM) / 30) * 40 - 4);
+        return { top: top + 'px', height: height + 'px' };
+      },
+      onDragStartBooking: function (bk, evt) {
+        this.draggedBooking = bk;
+        if (evt.dataTransfer) {
+          evt.dataTransfer.setData('text/plain', bk.booking_id);
+        }
+      },
+      onDragOverCell: function (courtId, slot) {
+        this.dragOverKey = courtId + '_' + slot;
+      },
+      onDropCell: function (courtId, playDate, slot) {
+        this.dragOverKey = '';
+        if (!this.draggedBooking) return;
+        var bk = this.draggedBooking;
+        this.draggedBooking = null;
+        var durMin = Math.max(30, timeToMin(bk.end_time) - timeToMin(bk.start_time));
+        var newEnd = minToTime(Math.min(24 * 60, timeToMin(slot) + durMin));
+        var self = this;
+        this.callGas('moveBooking', {
+          booking_id: bk.booking_id,
+          court_id: courtId,
+          play_date: playDate,
+          start_time: slot,
+          end_time: newEnd
+        }).then(function () {
+          self.toast('Đã chuyển lịch sang ' + self.getCourtName(courtId) + ' (' + slot + '-' + newEnd + ').');
+          self.loadSchedule();
+          self.refreshCourtMap(true);
+        }).catch(function (err) {
+          self.toast(err.message, 'error');
+        });
+      },
+      toggleRecurringDow: function (dow) {
+        var arr = this.recurringForm.days_of_week;
+        var idx = arr.indexOf(dow);
+        if (idx === -1) arr.push(dow);
+        else arr.splice(idx, 1);
+      },
+      previewRecurring: function () {
+        var self = this;
+        var payload = Object.assign({}, this.recurringForm, { dryRun: true });
+        this.callGas('createRecurringBookings', payload).then(function (res) {
+          self.recurringPreview = res;
+        }).catch(function (err) {
+          self.toast(err.message, 'error');
+        });
+      },
+      confirmCreateRecurring: function () {
+        var self = this;
+        var payload = Object.assign({}, this.recurringForm, { dryRun: false });
+        this.callGas('createRecurringBookings', payload).then(function (res) {
+          self.toast('Đã tạo ' + res.createdCount + ' buổi cố định (bỏ qua ' + res.skippedCount + ' buổi trùng).');
+          self.recurringPreview = null;
+          self.refreshCourtMap(true);
+        }).catch(function (err) {
+          self.toast(err.message, 'error');
+        });
+      },
+
+      /* ==================== GHÉP KÈO ==================== */
+      loadMatchmaking: function () {
+        var self = this;
+        this.callGas('getMatchmaking', {}).then(function (list) {
+          self.matchList = list || [];
+        }).catch(function (err) {
+          self.toast(err.message, 'error');
+        });
+      },
+      openCreateMatchModal: function () {
+        this.matchModal.form = {
+          court_id: this.activeCourts[0] ? this.activeCourts[0].court_id : '',
+          play_date: this.todayStr,
+          start_time: '18:00',
+          end_time: '20:00',
+          skill_level: 'TB - Khá',
+          needed_players: 4,
+          fee_per_player: 0
+        };
+        this.matchModal.open = true;
+      },
+      submitCreateMatch: function () {
+        var self = this;
+        this.callGas('createMatchmaking', this.matchModal.form).then(function () {
+          self.matchModal.open = false;
+          self.toast('Đã tạo kèo ghép mới.');
+          self.loadMatchmaking();
+        }).catch(function (err) {
+          self.toast(err.message, 'error');
+        });
+      },
+      openAddParticipantModal: function (mm) {
+        this.participantModal = { open: true, match_id: mm.match_id, name: '', phone: '' };
+      },
+      submitAddParticipant: function () {
+        var self = this;
+        this.callGas('addMatchParticipant', {
+          match_id: this.participantModal.match_id,
+          name: this.participantModal.name,
+          phone: this.participantModal.phone
+        }).then(function () {
+          self.participantModal.open = false;
+          self.toast('Đã thêm người chơi vào kèo.');
+          self.loadMatchmaking();
+        }).catch(function (err) {
+          self.toast(err.message, 'error');
+        });
+      },
+      payMatchPlayer: function (matchId, participantId, method) {
+        var self = this;
+        this.callGas('payMatchParticipant', { matchId: matchId, participantId: participantId, method: method }).then(function () {
+          self.toast('Đã thu tiền người chơi & ghi sổ Thu Chi.');
+          self.loadMatchmaking();
+          self.refreshCourtMap(true);
+        }).catch(function (err) {
+          self.toast(err.message, 'error');
+        });
+      },
+      removeMatchPlayer: function (matchId, participantId) {
+        var self = this;
+        this.callGas('removeMatchParticipant', { matchId: matchId, participantId: participantId }).then(function (updated) {
+          self.selectedMatch = updated;
+          self.loadMatchmaking();
+        }).catch(function (err) {
+          self.toast(err.message, 'error');
+        });
+      },
+      closeMatch: function (matchId) {
+        var self = this;
+        this.callGas('closeMatchmaking', { matchId: matchId }).then(function () {
+          self.selectedMatch = null;
+          self.toast('Đã đóng kèo.');
+          self.loadMatchmaking();
+        }).catch(function (err) {
+          self.toast(err.message, 'error');
+        });
+      },
+      copyMatchZalo: function (mm) {
+        var msg = 'TUYỂN GIAO LƯU - ' + (this.settings.venue_name || 'Sân Nhà Mình') + '\n' +
+          'Sân: ' + mm.court_name + '\n' +
+          'Thời gian: ' + mm.play_date + ' | ' + mm.start_time + ' - ' + mm.end_time + '\n' +
+          'Trình độ: ' + mm.skill_level + '\n' +
+          'Đang thiếu: ' + mm.remaining_slots + ' slot\n' +
+          'Chi phí: ' + this.formatVnd(mm.fee_per_player) + '/người\n' +
+          'Địa chỉ: ' + (this.settings.venue_address || '') + '\n' +
+          'Liên hệ: ' + (this.settings.venue_phone || '');
+        var self = this;
+        copyTextToClipboard(msg).then(function () {
+          self.toast('Đã chép mẫu tin tuyển để dán vào Zalo.');
+        });
+      },
+
+      /* ==================== POS & INVENTORY ==================== */
+      loadInventory: function (silent) {
+        var self = this;
+        this.callGas('getInventory', {}, silent).then(function (list) {
+          self.inventoryList = list || [];
+          self.lowStockItems = self.inventoryList.filter(function (i) { return i.is_low_stock; });
+        }).catch(function () {});
+      },
+      addToPosCart: function (item) {
+        var found = this.posCart.find(function (c) { return c.item_id === item.item_id; });
+        if (found) {
+          found.qty += 1;
+        } else {
+          this.posCart.push({ item_id: item.item_id, item_name: item.item_name, sell_price: item.sell_price, qty: 1 });
+        }
+      },
+      changePosCartQty: function (itemId, delta) {
+        var idx = this.posCart.findIndex(function (c) { return c.item_id === itemId; });
+        if (idx === -1) return;
+        this.posCart[idx].qty += delta;
+        if (this.posCart[idx].qty <= 0) this.posCart.splice(idx, 1);
+      },
+      submitRetailCheckout: function () {
+        var self = this;
+        var items = this.posCart.map(function (c) { return { item_id: c.item_id, qty: c.qty }; });
+        this.callGas('createRetailOrder', {
+          items: items,
+          paymentMethod: this.posPayMethod,
+          customerName: this.posCustomerName || 'Khách lẻ'
+        }).then(function (res) {
+          self.posCart = [];
+          self.posCustomerName = '';
+          self.toast('Đã bán lẻ thành công ' + self.formatVnd(res.total) + '.');
+          self.loadInventory(true);
+          self.refreshCourtMap(true);
+        }).catch(function (err) {
+          self.toast(err.message, 'error');
+        });
+      },
+      openImportStockModal: function (item) {
+        this.importModal = {
+          open: true,
+          item_id: item.item_id,
+          item_name: item.item_name,
+          qty: 10,
+          unit_cost: item.cost_price || 0,
+          record_expense: true,
+          payment_method: 'CASH'
+        };
+      },
+      submitImportStock: function () {
+        var self = this;
+        this.callGas('importStock', this.importModal).then(function (res) {
+          self.importModal.open = false;
+          self.toast('Đã nhập +' + res.imported_qty + (res.recorded_expense ? ' và ghi chi phí ' + self.formatVnd(res.expense_amount) : '') + '.');
+          self.loadInventory(true);
+        }).catch(function (err) {
+          self.toast(err.message, 'error');
+        });
+      },
+      openInventoryItemModal: function (item) {
+        this.itemModal.form = item ? Object.assign({}, item) : {
+          item_id: '', item_name: '', category: 'SALE', image_url: '', sell_price: 15000, cost_price: 8000, stock_qty: 0, min_stock_alert: 10, is_active: true
+        };
+        this.itemModal.open = true;
+      },
+      submitSaveInventoryItem: function () {
+        var self = this;
+        this.callGas('saveInventoryItem', this.itemModal.form).then(function () {
+          self.itemModal.open = false;
+          self.toast('Đã lưu mặt hàng.');
+          self.loadInventory(true);
+        }).catch(function (err) {
+          self.toast(err.message, 'error');
+        });
+      },
+
+      /* ==================== KHÁCH HÀNG & FIFO ==================== */
+      debouncedLoadCustomers: function () {
+        var self = this;
+        clearTimeout(customerSearchTimer);
+        customerSearchTimer = setTimeout(function () { self.loadCustomers(); }, 250);
+      },
+      loadCustomers: function () {
+        var self = this;
+        this.callGas('getCustomers', { search: this.customerSearch, debtOnly: this.customerDebtOnly }).then(function (list) {
+          self.customerList = list || [];
+        }).catch(function (err) {
+          self.toast(err.message, 'error');
+        });
+      },
+      openCustomerDetail: function (customerId) {
+        var self = this;
+        this.callGas('getCustomerDetail', { customerId: customerId }).then(function (data) {
+          self.customerModal.data = data;
+          self.customerModal.payAmount = data.customer.total_debt || 0;
+          self.customerModal.payMethod = 'CASH';
+          self.customerModal.open = true;
+        }).catch(function (err) {
+          self.toast(err.message, 'error');
+        });
+      },
+      submitCollectDebt: function () {
+        var self = this;
+        var cid = this.customerModal.data.customer.customer_id;
+        this.callGas('collectCustomerDebt', {
+          customer_id: cid,
+          pay_amount: this.customerModal.payAmount,
+          payment_method: this.customerModal.payMethod
+        }).then(function (res) {
+          self.toast('Đã thu nợ FIFO ' + self.formatVnd(res.collected) + ' (' + res.settled_bookings.length + ' buổi).');
+          self.openCustomerDetail(cid);
+          self.loadCustomers();
+          self.refreshCourtMap(true);
+        }).catch(function (err) {
+          self.toast(err.message, 'error');
+        });
+      },
+      exportCustomersExcel: function () {
+        if (typeof XLSX === 'undefined') {
+          this.toast('Không tải được thư viện xuất Excel.', 'error');
+          return;
+        }
+        var rows = this.customerList.map(function (c) {
+          return {
+            'Khách hàng': c.customer_name,
+            'SĐT': c.phone,
+            'Số buổi': c.total_sessions,
+            'Tổng chi tiêu': c.total_spent,
+            'Còn nợ': c.total_debt,
+            'Buổi hẹn tới': c.next_booking
+          };
+        });
+        var wb = XLSX.utils.book_new();
+        var ws = XLSX.utils.json_to_sheet(rows);
+        XLSX.utils.book_append_sheet(wb, ws, 'KhachHang');
+        XLSX.writeFile(wb, 'KhachHang_SanNhaMinh_' + this.todayStr + '.xlsx');
+      },
+
+      /* ==================== THU CHI (OWNER) ==================== */
+      loadFinance: function () {
+        var self = this;
+        this.callGas('getTransactions', this.financeFilter).then(function (data) {
+          self.financeData = data;
+        }).catch(function (err) {
+          self.toast(err.message, 'error');
+        });
+      },
+      openExpenseModal: function () {
+        this.expenseModal.form = { amount: 0, category: 'ELECTRIC_WATER', payment_method: 'CASH', tx_date: this.todayStr, recipient: '', description: '' };
+        this.expenseModal.open = true;
+      },
+      submitCreateExpense: function () {
+        var self = this;
+        this.callGas('createExpense', this.expenseModal.form).then(function () {
+          self.expenseModal.open = false;
+          self.toast('Đã ghi khoản chi mới.');
+          self.loadFinance();
+        }).catch(function (err) {
+          self.toast(err.message, 'error');
+        });
+      },
+      confirmDeleteTx: function (tx) {
+        var self = this;
+        this.askConfirm(
+          'Xóa giao dịch',
+          'Xác nhận xóa giao dịch ' + this.formatVnd(tx.amount) + ' (' + tx.description + ')? Nếu là tiền sân/cọc, hệ thống sẽ hoàn tác trạng thái thanh toán của đơn đặt.',
+          function () {
+            self.callGas('deleteTransaction', { txId: tx.tx_id }).then(function () {
+              self.toast('Đã xóa giao dịch.');
+              self.loadFinance();
+              self.refreshCourtMap(true);
+            }).catch(function (err) {
+              self.toast(err.message, 'error');
+            });
+          },
+          'Xóa'
+        );
+      },
+
+      /* ==================== BÁO CÁO (OWNER) ==================== */
+      setReportPreset: function (preset) {
+        var now = new Date();
+        if (preset === 'month') {
+          this.reportFilter.startDate = this.todayStr.substring(0, 7) + '-01';
+          this.reportFilter.endDate = this.todayStr;
+        } else {
+          var qStartMonth = Math.floor(now.getMonth() / 3) * 3;
+          this.reportFilter.startDate = now.getFullYear() + '-' + pad2(qStartMonth + 1) + '-01';
+          this.reportFilter.endDate = this.todayStr;
+        }
+        this.loadReports();
+      },
+      loadReports: function () {
+        var self = this;
+        this.callGas('getReports', this.reportFilter).then(function (data) {
+          self.reportData = data;
+          self.$nextTick(function () {
+            self.renderReportCharts();
+          });
+        }).catch(function (err) {
+          self.toast(err.message, 'error');
+        });
+      },
+      renderReportCharts: function () {
+        if (typeof Chart === 'undefined') return;
+        var weeklyCanvas = document.getElementById('chart-weekly-bar');
+        var courtCanvas = document.getElementById('chart-court-doughnut');
+        if (weeklyCanvas) {
+          if (weeklyChartInst) weeklyChartInst.destroy();
+          weeklyChartInst = new Chart(weeklyCanvas.getContext('2d'), {
+            type: 'bar',
+            data: {
+              labels: this.reportData.weekly_revenue.map(function (w) { return w.label; }),
+              datasets: [{
+                label: 'Doanh thu (đ)',
+                data: this.reportData.weekly_revenue.map(function (w) { return w.amount; }),
+                backgroundColor: '#16a34a',
+                borderRadius: 6
+              }]
+            },
+            options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+          });
+        }
+        if (courtCanvas) {
+          if (courtChartInst) courtChartInst.destroy();
+          courtChartInst = new Chart(courtCanvas.getContext('2d'), {
+            type: 'doughnut',
+            data: {
+              labels: this.reportData.court_revenue.map(function (c) { return c.court_name; }),
+              datasets: [{
+                data: this.reportData.court_revenue.map(function (c) { return c.amount; }),
+                backgroundColor: ['#16a34a', '#22c55e', '#4ade80', '#0284c7', '#38bdf8', '#f59e0b']
+              }]
+            },
+            options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } }
+          });
+        }
+      },
+      getHeatClass: function (cnt) {
+        if (!cnt) return 'heat-0';
+        var max = this.reportData.heatmap.maxCount || 1;
+        var ratio = cnt / max;
+        if (ratio >= 0.85) return 'heat-5';
+        if (ratio >= 0.65) return 'heat-4';
+        if (ratio >= 0.45) return 'heat-3';
+        if (ratio >= 0.25) return 'heat-2';
+        return 'heat-1';
+      },
+      openHeatmapCell: function (day, hour) {
+        var self = this;
+        this.callGas('getHeatmapDetail', {
+          startDate: this.reportFilter.startDate,
+          endDate: this.reportFilter.endDate,
+          sportType: this.reportFilter.sportType,
+          dayOfWeek: day.dow,
+          hour: hour
+        }).then(function (items) {
+          self.heatmapModal = {
+            open: true,
+            title: day.label + ' · ' + hour + ':00 - ' + (hour + 1) + ':00',
+            items: items || []
+          };
+        }).catch(function (err) {
+          self.toast(err.message, 'error');
+        });
+      },
+      getTopCustomerPct: function (amount) {
+        var max = this.reportData.top_customers[0] ? this.reportData.top_customers[0].amount : 1;
+        return Math.max(4, Math.round((amount / Math.max(1, max)) * 100));
+      },
+      printReport: function () {
+        document.body.classList.add('printing-report');
+        window.print();
+        setTimeout(function () { document.body.classList.remove('printing-report'); }, 500);
+      },
+      exportReportsExcel: function () {
+        if (typeof XLSX === 'undefined') return;
+        var wb = XLSX.utils.book_new();
+        var kpiRows = [
+          { 'Chỉ tiêu': 'Tổng doanh thu', 'Giá trị': this.reportData.kpis.total_revenue },
+          { 'Chỉ tiêu': 'Tiền sân', 'Giá trị': this.reportData.kpis.court_revenue },
+          { 'Chỉ tiêu': 'Tiền nước/thuê đồ', 'Giá trị': this.reportData.kpis.items_revenue },
+          { 'Chỉ tiêu': 'Tỷ lệ lấp sân (%)', 'Giá trị': this.reportData.kpis.occupancy_pct },
+          { 'Chỉ tiêu': 'Lãi thật', 'Giá trị': this.reportData.kpis.net_profit },
+          { 'Chỉ tiêu': 'Khách còn nợ', 'Giá trị': this.reportData.kpis.total_debt }
+        ];
+        XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(kpiRows), 'TongHop');
+        XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(this.reportData.court_revenue), 'TheoSan');
+        XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(this.reportData.top_customers), 'TopKhach');
+        XLSX.writeFile(wb, 'BaoCao_SanNhaMinh_' + this.reportFilter.startDate + '_' + this.reportFilter.endDate + '.xlsx');
+      },
+
+      /* ==================== CÀI ĐẶT (OWNER) ==================== */
+      saveVenueSettings: function () {
+        var self = this;
+        this.callGas('updateSettings', { settings: this.settingsForm }).then(function (updated) {
+          self.settings = updated;
+          self.settingsForm = Object.assign({}, updated);
+          self.toast('Đã lưu cấu hình sân & VietQR.');
+        }).catch(function (err) {
+          self.toast(err.message, 'error');
+        });
+      },
+      openCourtModal: function (ct) {
+        this.courtModal.form = ct ? Object.assign({}, ct) : { court_id: '', court_name: '', sport_type: 'BADMINTON', sort_order: this.courtsList.length + 1, is_active: true, note: '' };
+        this.courtModal.open = true;
+      },
+      submitSaveCourt: function () {
+        var self = this;
+        this.callGas('saveCourt', this.courtModal.form).then(function () {
+          self.courtModal.open = false;
+          self.toast('Đã lưu thông tin sân.');
+          self.loadBootstrap();
+        }).catch(function (err) {
+          self.toast(err.message, 'error');
+        });
+      },
+      getPricingBars: function (sport, dayType) {
+        return this.pricingList
+          .filter(function (r) { return r.sport_type === sport && r.day_type === dayType; })
+          .map(function (r) {
+            var s = timeToMin(r.start_time) / (24 * 60) * 100;
+            var e = timeToMin(r.end_time) / (24 * 60) * 100;
+            return {
+              rule_id: r.rule_id,
+              title: r.start_time + '-' + r.end_time + ': ' + Number(r.price_per_hour).toLocaleString('vi-VN') + 'đ/h',
+              shortLabel: Math.round(r.price_per_hour / 1000) + 'k',
+              style: { left: s + '%', width: Math.max(2, e - s) + '%', backgroundColor: r.color_hex || '#dcfce7' }
+            };
+          });
+      },
+      openPricingModal: function (pr) {
+        this.pricingModal.form = pr ? Object.assign({}, pr) : { rule_id: '', sport_type: 'BADMINTON', day_type: 'WEEKDAY', start_time: '05:00', end_time: '12:00', price_per_hour: 80000, is_peak: false, color_hex: '#dcfce7' };
+        this.pricingModal.open = true;
+      },
+      submitSavePricing: function () {
+        var self = this;
+        this.callGas('savePricingRule', this.pricingModal.form).then(function () {
+          self.pricingModal.open = false;
+          self.toast('Đã lưu khung giá.');
+          self.loadBootstrap();
+        }).catch(function (err) {
+          self.toast(err.message, 'error');
+        });
+      },
+      deletePricing: function (ruleId) {
+        var self = this;
+        this.askConfirm('Xóa khung giá', 'Bạn có chắc muốn xóa khung giá này?', function () {
+          self.callGas('deletePricingRule', { ruleId: ruleId }).then(function () {
+            self.toast('Đã xóa khung giá.');
+            self.loadBootstrap();
+          }).catch(function (err) {
+            self.toast(err.message, 'error');
+          });
+        }, 'Xóa');
+      },
+      loadUsers: function () {
+        var self = this;
+        this.callGas('manageUsers', { subAction: 'list' }).then(function (res) {
+          self.usersList = res.users || [];
+        }).catch(function (err) {
+          self.toast(err.message, 'error');
+        });
+      },
+      openUserModal: function (u) {
+        this.userModal.form = u ? Object.assign({}, u) : { user_id: '', full_name: '', username: '', password: '', phone: '', role: 'STAFF', is_active: true };
+        this.userModal.open = true;
+      },
+      submitSaveUser: function () {
+        var self = this;
+        var payload = Object.assign({ subAction: this.userModal.form.user_id ? 'update' : 'create' }, this.userModal.form);
+        this.callGas('manageUsers', payload).then(function () {
+          self.userModal.open = false;
+          self.toast('Đã lưu tài khoản.');
+          self.loadUsers();
+        }).catch(function (err) {
+          self.toast(err.message, 'error');
+        });
+      },
+      toggleUserActive: function (u) {
+        var self = this;
+        this.callGas('manageUsers', { subAction: 'update', user_id: u.user_id, is_active: !u.is_active }).then(function () {
+          self.toast(!u.is_active ? 'Đã mở lại quyền đăng nhập.' : 'Đã khóa tài khoản nhân viên.');
+          self.loadUsers();
+        }).catch(function (err) {
+          self.toast(err.message, 'error');
+          self.loadUsers();
+        });
+      },
+      openResetPwdModal: function (u) {
+        this.resetPwdModal = { open: true, user_id: u.user_id, username: u.username, new_password: '' };
+      },
+      submitResetPwd: function () {
+        var self = this;
+        this.callGas('manageUsers', {
+          subAction: 'resetPassword',
+          user_id: this.resetPwdModal.user_id,
+          new_password: this.resetPwdModal.new_password
+        }).then(function () {
+          self.resetPwdModal.open = false;
+          self.toast('Đã đặt lại mật khẩu thành công.');
+        }).catch(function (err) {
+          self.toast(err.message, 'error');
+        });
+      },
+
+      /* ==================== COMMAND PALETTE (Ctrl+K) ==================== */
+      openCommandPalette: function () {
+        var self = this;
+        this.cmdModal.open = true;
+        this.cmdModal.query = '';
+        this.callGas('searchCustomers', { query: '' }, true).then(function (res) {
+          self.cmdModal.results = res || [];
+        }).catch(function () {});
+        this.$nextTick(function () {
+          if (self.$refs.cmdInput) self.$refs.cmdInput.focus();
+        });
+      },
+      debouncedCmdSearch: function () {
+        var self = this;
+        clearTimeout(cmdSearchTimer);
+        cmdSearchTimer = setTimeout(function () {
+          self.callGas('searchCustomers', { query: self.cmdModal.query }, true).then(function (res) {
+            self.cmdModal.results = res || [];
+          }).catch(function () {});
+        }, 200);
+      }
+    }
+  });
+
+  app.mount('#app');
+})();
+</script>

@@ -1,0 +1,246 @@
+<style>
+  :root {
+    --font-display: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    --font-body: 'DM Sans', system-ui, -apple-system, sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+    --brand: #16a34a;
+    --brand-dark: #15803d;
+    --brand-soft: #f0fdf4;
+    --bg-canvas: #f8fafc;
+    --surface: #ffffff;
+    --border: #e2e8f0;
+    --text-main: #0f172a;
+    --text-muted: #475569;
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    font-family: var(--font-body);
+    background-color: var(--bg-canvas);
+    color: var(--text-main);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1, h2, h3, h4, .font-display {
+    font-family: var(--font-display);
+  }
+
+  .font-mono-num {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+
+  [v-cloak] {
+    display: none !important;
+  }
+
+  /* Custom scrollbars */
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: #cbd5e1;
+    border-radius: 999px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: #94a3b8;
+  }
+
+  /* Animations for overdue court */
+  @keyframes court-overdue-pulse {
+    0%, 100% {
+      border-color: #dc2626;
+      background-color: #fef2f2;
+      box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.28);
+    }
+    50% {
+      border-color: #ef4444;
+      background-color: #fee2e2;
+      box-shadow: 0 0 0 6px rgba(220, 38, 38, 0);
+    }
+  }
+
+  .court-overdue {
+    animation: court-overdue-pulse 1.4s ease-in-out infinite;
+    border-width: 1.5px !important;
+  }
+
+  .court-warning {
+    background-color: #fffbeb !important;
+    border-color: #d97706 !important;
+    border-width: 1.5px !important;
+  }
+
+  .court-playing {
+    background-color: #f0fdf4;
+    border-color: #16a34a;
+  }
+
+  /* Progress bar inside active court card */
+  .court-progress-track {
+    height: 4px;
+    background-color: #e2e8f0;
+    border-radius: 999px;
+    overflow: hidden;
+  }
+  .court-progress-fill {
+    height: 100%;
+    border-radius: 999px;
+    transition: transform 0.5s linear, background-color 0.2s ease;
+    transform-origin: left center;
+  }
+
+  /* Timeline grid */
+  .timeline-grid-wrapper {
+    position: relative;
+    overflow-x: auto;
+    overflow-y: auto;
+    max-height: calc(100vh - 240px);
+  }
+  .timeline-slot-peak {
+    background-color: #fefce8;
+  }
+  .timeline-now-line {
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: 2px;
+    background-color: #dc2626;
+    z-index: 20;
+    pointer-events: none;
+  }
+  .timeline-now-dot {
+    position: absolute;
+    left: 52px;
+    top: -4px;
+    width: 10px;
+    height: 10px;
+    border-radius: 999px;
+    background-color: #dc2626;
+  }
+  .timeline-event {
+    position: absolute;
+    left: 4px;
+    right: 4px;
+    border-radius: 6px;
+    padding: 4px 6px;
+    font-size: 11px;
+    line-height: 1.25;
+    cursor: grab;
+    z-index: 10;
+    overflow: hidden;
+    transition: transform 0.15s ease, opacity 0.15s ease;
+  }
+  .timeline-event:active {
+    cursor: grabbing;
+    opacity: 0.85;
+  }
+  .timeline-drop-over {
+    background-color: #dcfce7 !important;
+    outline: 1.5px dashed #16a34a;
+    outline-offset: -2px;
+  }
+
+  /* Heatmap intensity levels */
+  .heat-0 { background-color: #f8fafc; color: #94a3b8; }
+  .heat-1 { background-color: #dcfce7; color: #166534; }
+  .heat-2 { background-color: #86efac; color: #14532d; }
+  .heat-3 { background-color: #22c55e; color: #ffffff; }
+  .heat-4 { background-color: #15803d; color: #ffffff; }
+  .heat-5 { background-color: #14532d; color: #ffffff; }
+
+  .heatmap-cell {
+    transition: transform 0.12s ease, opacity 0.12s ease;
+    min-width: 34px;
+    height: 30px;
+  }
+  .heatmap-cell:hover {
+    transform: scale(1.06);
+    z-index: 5;
+  }
+
+  /* Routine transitions */
+  .fade-enter-active, .fade-leave-active {
+    transition: opacity 0.16s ease;
+  }
+  .fade-enter-from, .fade-leave-to {
+    opacity: 0;
+  }
+
+  /* Subtle focus ring */
+  button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+    outline: 2px solid #16a34a;
+    outline-offset: 1px;
+  }
+
+  /* Mobile bottom navigation safe spacing */
+  @media (max-width: 767px) {
+    .main-scroll-area {
+      padding-bottom: 84px;
+    }
+    .mobile-tap {
+      min-height: 44px;
+    }
+  }
+
+  /* Hide thermal print block on screen */
+  #print-receipt {
+    display: none;
+  }
+
+  /* K80 Thermal Receipt & Report Print Styles */
+  @media print {
+    @page {
+      margin: 4mm;
+    }
+    body.printing-receipt {
+      background: #ffffff !important;
+      color: #000000 !important;
+    }
+    body.printing-receipt #app-shell {
+      display: none !important;
+    }
+    body.printing-receipt #print-receipt {
+      display: block !important;
+      width: 72mm;
+      max-width: 80mm;
+      margin: 0 auto;
+      padding: 2mm 0;
+      font-family: 'JetBrains Mono', ui-monospace, monospace;
+      font-size: 11px;
+      line-height: 1.45;
+      color: #000000;
+    }
+    body.printing-receipt .receipt-divider {
+      border-top: 1px dashed #000000;
+      margin: 6px 0;
+    }
+    body.printing-report .no-print {
+      display: none !important;
+    }
+    body.printing-report aside,
+    body.printing-report header,
+    body.printing-report nav.mobile-bottom-nav {
+      display: none !important;
+    }
+    body.printing-report main {
+      margin: 0 !important;
+      padding: 0 !important;
+      width: 100% !important;
+    }
+  }
+</style>

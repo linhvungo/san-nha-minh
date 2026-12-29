@@ -1,0 +1,2200 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <base target="_top" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+  <title>Sân Nhà Mình — Quản Lý Sân Cầu Lông &amp; Pickleball</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/vue@3.4.38/dist/vue.global.prod.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <?!= include('styles'); ?>
+</head>
+<body class="bg-slate-50 text-slate-900">
+  <div id="app" v-cloak>
+    <!-- ================= MAIN SHELL ================= -->
+    <div id="app-shell">
+      <!-- ---------- MÀN HÌNH ĐĂNG NHẬP ---------- -->
+      <div v-if="!user" class="min-h-screen flex items-center justify-center p-4 bg-slate-50">
+        <div class="w-full max-w-md bg-white border border-slate-200 rounded-xl p-8">
+          <div class="mb-6 text-center">
+            <div class="inline-flex items-center justify-center w-12 h-12 rounded-xl bg-green-600 text-white mb-4">
+              <app-icon name="trophy" class="w-6 h-6"></app-icon>
+            </div>
+            <h1 class="font-display text-2xl font-bold tracking-tight text-slate-900">{{ publicInfo.venue_name || 'Sân Nhà Mình' }}</h1>
+            <p class="mt-1 text-sm text-slate-500">Quản lý sân Cầu lông &amp; Pickleball tại quầy</p>
+          </div>
+
+          <form @submit.prevent="submitLogin" class="space-y-4">
+            <div>
+              <label for="login-user" class="block text-sm font-medium text-slate-700 mb-1.5">Tài khoản</label>
+              <input
+                id="login-user"
+                v-model.trim="loginForm.username"
+                type="text"
+                autocomplete="username"
+                placeholder="admin hoặc staff"
+                required
+                class="w-full h-11 px-3.5 text-sm border border-slate-300 rounded-lg bg-white focus:border-green-600"
+              />
+            </div>
+            <div>
+              <label for="login-pass" class="block text-sm font-medium text-slate-700 mb-1.5">Mật khẩu</label>
+              <input
+                id="login-pass"
+                v-model="loginForm.password"
+                type="password"
+                autocomplete="current-password"
+                placeholder="Nhập mật khẩu"
+                required
+                class="w-full h-11 px-3.5 text-sm border border-slate-300 rounded-lg bg-white focus:border-green-600"
+              />
+            </div>
+            <p v-if="loginError" class="text-sm text-red-600 bg-red-50 border border-red-200 rounded-lg px-3 py-2">
+              {{ loginError }}
+            </p>
+            <button
+              type="submit"
+              :disabled="loginLoading"
+              class="w-full h-11 rounded-lg bg-green-600 hover:bg-green-700 disabled:opacity-60 text-white text-sm font-semibold transition-colors cursor-pointer"
+            >
+              {{ loginLoading ? 'Đang đăng nhập...' : 'Đăng nhập' }}
+            </button>
+          </form>
+
+          <div class="mt-6 pt-5 border-t border-slate-100 text-xs text-slate-500 space-y-2">
+            <p class="font-medium text-slate-600">Tài khoản mẫu dùng thử:</p>
+            <div class="flex items-center justify-between gap-2">
+              <button type="button" @click="fillDemoLogin('admin')" class="flex-1 py-2 px-3 border border-slate-200 rounded-lg hover:bg-slate-50 text-left transition-colors cursor-pointer">
+                <div class="font-semibold text-slate-800">Chủ sân (admin)</div>
+                <div class="font-mono-num text-slate-500">123456</div>
+              </button>
+              <button type="button" @click="fillDemoLogin('staff')" class="flex-1 py-2 px-3 border border-slate-200 rounded-lg hover:bg-slate-50 text-left transition-colors cursor-pointer">
+                <div class="font-semibold text-slate-800">Nhân viên (staff)</div>
+                <div class="font-mono-num text-slate-500">123456</div>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ---------- GIAO DIỆN CHÍNH SAU ĐĂNG NHẬP ---------- -->
+      <div v-else class="min-h-screen flex">
+        <!-- DESKTOP SIDEBAR (9 mục theo đúng thứ tự đặc tả) -->
+        <aside class="hidden md:flex md:flex-col md:w-60 md:fixed md:inset-y-0 bg-white border-r border-slate-200 z-30">
+          <div class="h-16 flex items-center gap-2.5 px-5 border-b border-slate-200 shrink-0">
+            <div class="w-8 h-8 rounded-lg bg-green-600 text-white flex items-center justify-center shrink-0">
+              <app-icon name="trophy" class="w-4 h-4"></app-icon>
+            </div>
+            <span class="font-display font-bold text-base text-slate-900 truncate">{{ settings.venue_name || 'Sân Nhà Mình' }}</span>
+          </div>
+
+          <nav class="flex-1 overflow-y-auto px-3 py-4 space-y-1">
+            <button
+              v-for="item in visibleNavItems"
+              :key="item.id"
+              type="button"
+              @click="navigateTo(item.id)"
+              :class="[
+                'w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer',
+                currentView === item.id
+                  ? 'bg-green-50 text-green-700'
+                  : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
+              ]"
+            >
+              <app-icon :name="item.icon" class="w-4 h-4 shrink-0"></app-icon>
+              <span>{{ t(item.labelKey) }}</span>
+            </button>
+          </nav>
+
+          <div class="p-4 border-t border-slate-100 text-xs text-slate-500">
+            <div class="font-medium text-slate-800 truncate">{{ user.full_name }}</div>
+            <div class="mt-0.5 flex items-center gap-1.5">
+              <span>{{ user.role === 'OWNER' ? t('roleOwner') : t('roleStaff') }}</span>
+              <span aria-hidden="true">·</span>
+              <span class="font-mono-num">{{ currentClock }}</span>
+            </div>
+          </div>
+        </aside>
+
+        <!-- CONTENT WRAPPER -->
+        <div class="flex-1 flex flex-col min-w-0 md:pl-60">
+          <!-- TOPBAR -->
+          <header class="sticky top-0 z-20 h-16 bg-white border-b border-slate-200 px-4 md:px-6 flex items-center justify-between gap-3 no-print">
+            <div class="flex items-center gap-3 min-w-0 flex-1">
+              <span class="md:hidden font-display font-bold text-base text-slate-900 truncate">{{ settings.venue_name || 'Sân Nhà Mình' }}</span>
+              <button
+                type="button"
+                @click="openCommandPalette"
+                class="hidden sm:flex items-center justify-between gap-4 w-full max-w-sm h-9 px-3 border border-slate-200 rounded-lg bg-slate-50 hover:bg-slate-100 text-xs text-slate-500 transition-colors cursor-pointer"
+              >
+                <span class="flex items-center gap-2 truncate">
+                  <app-icon name="search" class="w-3.5 h-3.5 shrink-0"></app-icon>
+                  <span class="truncate">{{ t('searchPlaceholder') }}</span>
+                </span>
+                <kbd class="font-mono-num text-[11px] text-slate-400 whitespace-nowrap shrink-0">Ctrl+K</kbd>
+              </button>
+            </div>
+
+            <div class="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                @click="openCommandPalette"
+                aria-label="Tìm khách nhanh"
+                class="sm:hidden h-9 w-9 inline-flex items-center justify-center rounded-lg border border-slate-200 text-slate-600 cursor-pointer"
+              >
+                <app-icon name="search" class="w-4 h-4"></app-icon>
+              </button>
+
+              <button
+                type="button"
+                @click="openNewBookingModal()"
+                class="h-9 px-3.5 rounded-lg bg-green-600 hover:bg-green-700 text-white text-sm font-medium inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors cursor-pointer"
+              >
+                <app-icon name="plus" class="w-4 h-4"></app-icon>
+                <span>{{ t('newBooking') }}</span>
+              </button>
+
+              <!-- Chuông thông báo -->
+              <div class="relative">
+                <button
+                  type="button"
+                  @click="showNotifications = !showNotifications"
+                  :aria-label="t('notifications')"
+                  class="relative h-9 w-9 inline-flex items-center justify-center rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-600 cursor-pointer"
+                >
+                  <app-icon name="bell" class="w-4 h-4"></app-icon>
+                  <span
+                    v-if="totalAlertCount > 0"
+                    class="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-red-600 text-white text-[10px] font-bold font-mono-num flex items-center justify-center"
+                  >
+                    {{ totalAlertCount }}
+                  </span>
+                </button>
+                <div
+                  v-if="showNotifications"
+                  class="fixed sm:absolute right-3 sm:right-0 top-16 sm:top-11 w-80 max-w-[calc(100vw-24px)] bg-white border border-slate-200 rounded-xl shadow-lg p-3 z-40"
+                >
+                  <div class="flex items-center justify-between pb-2 mb-2 border-b border-slate-100">
+                    <span class="text-sm font-semibold text-slate-900">{{ t('notifications') }}</span>
+                    <button type="button" @click="showNotifications = false" class="text-xs text-slate-500 hover:text-slate-800 cursor-pointer">{{ t('close') }}</button>
+                  </div>
+                  <div v-if="totalAlertCount === 0" class="py-6 text-center text-xs text-slate-500">
+                    Không có cảnh báo sân quá giờ hay hàng sắp hết.
+                  </div>
+                  <div v-else class="max-h-72 overflow-y-auto space-y-2">
+                    <div v-for="ov in overdueCourtsList" :key="ov.booking_id" class="p-2.5 rounded-lg bg-red-50 border border-red-200 text-xs">
+                      <div class="font-semibold text-red-700">Quá giờ: {{ ov.court_name }}</div>
+                      <div class="text-red-600 mt-0.5">{{ ov.customer_name }} · Kết thúc {{ ov.end_time }}</div>
+                      <button type="button" @click="openBookingDetail(ov.booking_id); showNotifications = false" class="mt-1.5 font-medium text-red-700 underline cursor-pointer">
+                        Mở xử lý ngay
+                      </button>
+                    </div>
+                    <div v-for="ls in lowStockItems" :key="ls.item_id" class="p-2.5 rounded-lg bg-amber-50 border border-amber-200 text-xs">
+                      <div class="font-semibold text-amber-800">Sắp hết kho: {{ ls.item_name }}</div>
+                      <div class="text-amber-700 mt-0.5 font-mono-num">Còn {{ ls.stock_qty }} (định mức {{ ls.min_stock_alert }})</div>
+                      <button type="button" @click="navigateTo('pos'); posTab = 'inventory'; showNotifications = false" class="mt-1.5 font-medium text-amber-800 underline cursor-pointer">
+                        Nhập kho ngay
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Đổi ngôn ngữ VN/EN (ẩn với STAFF) -->
+              <button
+                v-if="user.role === 'OWNER'"
+                type="button"
+                @click="toggleLang"
+                class="hidden sm:inline-flex h-9 px-2.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-slate-700 whitespace-nowrap shrink-0 items-center cursor-pointer"
+              >
+                {{ lang === 'vi' ? 'VN' : 'EN' }}
+              </button>
+
+              <button
+                type="button"
+                @click="logout"
+                :aria-label="t('logout')"
+                class="hidden md:inline-flex h-9 px-2.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-xs font-medium text-slate-700 items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                <app-icon name="log-out" class="w-3.5 h-3.5"></app-icon>
+                <span>{{ t('logout') }}</span>
+              </button>
+            </div>
+          </header>
+
+          <!-- MAIN VIEWPORT -->
+          <main class="flex-1 p-4 md:p-6 main-scroll-area max-w-[1600px] w-full mx-auto">
+            <!-- Loading indicator bar -->
+            <div v-if="globalLoading" class="mb-4 text-xs text-slate-500 flex items-center gap-2">
+              <span class="inline-block w-3.5 h-3.5 border-2 border-green-600 border-t-transparent rounded-full animate-spin"></span>
+              <span>Đang đồng bộ dữ liệu Google Sheets...</span>
+            </div>
+
+            <!-- ============ VIEW 1: SƠ ĐỒ SÂN ============ -->
+            <section v-show="currentView === 'map'" class="space-y-6">
+              <div class="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h2 class="font-display text-xl font-bold text-slate-900">{{ t('navMap') }}</h2>
+                  <p class="text-xs text-slate-500 mt-0.5">
+                    {{ todayDisplay }} · Cập nhật thời gian thực mỗi giây
+                  </p>
+                </div>
+                <div class="flex items-center gap-2">
+                  <button
+                    type="button"
+                    @click="audioEnabled = !audioEnabled"
+                    class="h-9 px-3 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-xs font-medium text-slate-700 inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
+                  >
+                    <app-icon :name="audioEnabled ? 'volume-2' : 'volume-x'" class="w-3.5 h-3.5"></app-icon>
+                    <span>{{ audioEnabled ? 'Chuông báo: Bật' : 'Chuông báo: Tắt' }}</span>
+                  </button>
+                  <button
+                    type="button"
+                    @click="refreshCourtMap"
+                    class="h-9 px-3 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-xs font-medium text-slate-700 inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
+                  >
+                    <app-icon name="refresh-cw" class="w-3.5 h-3.5"></app-icon>
+                    <span>Làm mới</span>
+                  </button>
+                </div>
+              </div>
+
+              <!-- 4 thẻ KPI đầu trang -->
+              <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4">
+                <div class="bg-white border border-slate-200 rounded-xl p-4">
+                  <div class="text-xs font-medium text-slate-500">{{ t('kpiPlaying') }}</div>
+                  <div class="mt-2 font-mono-num text-2xl font-bold text-green-700">{{ courtMap.kpis.playing_count }}</div>
+                </div>
+                <div class="bg-white border border-slate-200 rounded-xl p-4">
+                  <div class="text-xs font-medium text-slate-500">{{ t('kpiEmpty') }}</div>
+                  <div class="mt-2 font-mono-num text-2xl font-bold text-slate-900">{{ courtMap.kpis.empty_count }}</div>
+                </div>
+                <div class="bg-white border border-slate-200 rounded-xl p-4">
+                  <div class="text-xs font-medium text-slate-500">{{ t('kpiSessionsToday') }}</div>
+                  <div class="mt-2 font-mono-num text-2xl font-bold text-slate-900">{{ courtMap.kpis.total_sessions_today }}</div>
+                </div>
+                <div class="bg-white border border-slate-200 rounded-xl p-4">
+                  <div class="text-xs font-medium text-slate-500">{{ t('kpiCollectedToday') }}</div>
+                  <div class="mt-2 font-mono-num text-2xl font-bold text-slate-900">{{ formatVnd(courtMap.kpis.collected_today) }}</div>
+                </div>
+              </div>
+
+              <!-- Lưới sân + Cột khách sắp tới -->
+              <div class="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+                <div class="xl:col-span-8">
+                  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                    <div
+                      v-for="court in courtMap.courts"
+                      :key="court.court_id"
+                      :class="[
+                        'bg-white border border-slate-200 rounded-xl p-4 flex flex-col justify-between min-h-[172px] transition-colors',
+                        getCourtCardClass(court)
+                      ]"
+                    >
+                      <div>
+                        <div class="flex items-start justify-between gap-2">
+                          <div>
+                            <h3 class="font-display font-bold text-base text-slate-900">{{ court.court_name }}</h3>
+                            <p class="text-xs text-slate-500 mt-0.5">
+                              {{ court.sport_type === 'PICKLEBALL' ? 'Pickleball' : 'Cầu lông' }}
+                              <span aria-hidden="true">·</span>
+                              <span>{{ getCourtStateLabel(court) }}</span>
+                            </p>
+                          </div>
+                          <button
+                            v-if="court.active_booking && isCourtOverdue(court.active_booking)"
+                            type="button"
+                            @click.stop="toggleMuteBooking(court.active_booking.booking_id)"
+                            class="h-8 w-8 rounded-lg border border-red-200 bg-white text-red-600 inline-flex items-center justify-center shrink-0 cursor-pointer"
+                            :title="mutedBookings[court.active_booking.booking_id] ? 'Bật lại chuông' : 'Tắt chuông ca này'"
+                          >
+                            <app-icon :name="mutedBookings[court.active_booking.booking_id] ? 'volume-x' : 'bell'" class="w-4 h-4"></app-icon>
+                          </button>
+                        </div>
+
+                        <!-- Khi sân đang chơi -->
+                        <div v-if="court.active_booking" class="mt-3 space-y-1.5">
+                          <div class="text-sm font-semibold text-slate-900 truncate">{{ court.active_booking.customer_name }}</div>
+                          <div class="text-xs text-slate-600 font-mono-num">
+                            {{ court.active_booking.start_time }} - {{ court.active_booking.end_time }}
+                          </div>
+                          <div class="flex items-center justify-between text-xs pt-1">
+                            <span class="font-mono-num font-semibold" :class="isCourtOverdue(court.active_booking) ? 'text-red-700' : (isCourtWarning(court.active_booking) ? 'text-amber-700' : 'text-green-700')">
+                              {{ getElapsedTimerText(court.active_booking) }}
+                            </span>
+                            <span class="font-mono-num text-slate-600">{{ formatVnd(getBookingTotal(court.active_booking)) }}</span>
+                          </div>
+                        </div>
+
+                        <!-- Khi sân trống -->
+                        <div v-else class="mt-6 text-xs text-slate-400">
+                          {{ court.note || 'Sẵn sàng đón khách' }}
+                        </div>
+                      </div>
+
+                      <div class="mt-4">
+                        <div v-if="court.active_booking">
+                          <div class="court-progress-track mb-2.5">
+                            <div
+                              class="court-progress-fill"
+                              :style="{
+                                transform: 'scaleX(' + getCourtProgress(court.active_booking) + ')',
+                                backgroundColor: isCourtOverdue(court.active_booking) ? '#dc2626' : (isCourtWarning(court.active_booking) ? '#d97706' : '#16a34a')
+                              }"
+                            ></div>
+                          </div>
+                          <button
+                            type="button"
+                            @click="openBookingDetail(court.active_booking.booking_id)"
+                            class="w-full h-9 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-800 cursor-pointer"
+                          >
+                            Chi tiết &amp; Thu tiền
+                          </button>
+                        </div>
+                        <button
+                          v-else
+                          type="button"
+                          @click="openNewBookingModal({ court_id: court.court_id })"
+                          class="w-full h-9 rounded-lg border border-green-200 bg-green-50 hover:bg-green-100 text-xs font-semibold text-green-700 cursor-pointer"
+                        >
+                          + Đặt sân này
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Cột phải: Khách sắp tới trong ngày -->
+                <div class="xl:col-span-4 bg-white border border-slate-200 rounded-xl p-4">
+                  <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+                    <h3 class="font-display font-semibold text-sm text-slate-900">Khách sắp tới trong ngày</h3>
+                    <span class="text-xs font-mono-num text-slate-500">{{ courtMap.upcoming.length }} lượt</span>
+                  </div>
+                  <div v-if="courtMap.upcoming.length === 0" class="py-10 text-center text-xs text-slate-500">
+                    Chưa có lịch hẹn tiếp theo trong hôm nay.
+                  </div>
+                  <div v-else class="divide-y divide-slate-100 max-h-[380px] overflow-y-auto">
+                    <div v-for="up in courtMap.upcoming" :key="up.booking_id" class="py-3 flex items-center justify-between gap-3">
+                      <div class="min-w-0">
+                        <div class="text-sm font-semibold text-slate-900 truncate">{{ up.customer_name }}</div>
+                        <div class="text-xs text-slate-500 font-mono-num mt-0.5">
+                          {{ up.start_time }} - {{ up.end_time }} · {{ up.court_name }}
+                        </div>
+                        <div v-if="up.deposit_amount > 0" class="text-[11px] text-green-700 mt-0.5 font-mono-num">
+                          Đã cọc {{ formatVnd(up.deposit_amount) }}
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        @click="checkIn(up.booking_id)"
+                        class="h-9 px-3 rounded-lg bg-green-600 hover:bg-green-700 text-white text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer"
+                      >
+                        Nhận sân
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Khu vực bên dưới: Sân đang chơi / Đã chơi xong chưa thu tiền -->
+              <div class="bg-white border border-slate-200 rounded-xl overflow-hidden">
+                <div class="px-4 py-3.5 border-b border-slate-200 flex items-center justify-between">
+                  <h3 class="font-display font-semibold text-sm text-slate-900">Đang chơi &amp; Chưa thu tiền</h3>
+                  <span class="text-xs font-mono-num text-slate-500">{{ courtMap.unpaid.length }} đơn</span>
+                </div>
+                <div v-if="courtMap.unpaid.length === 0" class="p-8 text-center text-xs text-slate-500">
+                  Tuyệt vời! Tất cả lượt chơi đã được thu tiền đầy đủ.
+                </div>
+                <div v-else class="overflow-x-auto">
+                  <table class="w-full text-left text-sm">
+                    <thead class="bg-slate-50 text-xs text-slate-500 border-b border-slate-200">
+                      <tr>
+                        <th class="px-4 py-2.5 font-medium">Ngày · Giờ</th>
+                        <th class="px-4 py-2.5 font-medium">Sân</th>
+                        <th class="px-4 py-2.5 font-medium">Khách hàng</th>
+                        <th class="px-4 py-2.5 font-medium">Trạng thái</th>
+                        <th class="px-4 py-2.5 font-medium text-right">Tổng tiền</th>
+                        <th class="px-4 py-2.5 font-medium text-right">Còn thiếu</th>
+                        <th class="px-4 py-2.5 font-medium text-right">Thao tác</th>
+                      </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100">
+                      <tr v-for="ub in courtMap.unpaid" :key="ub.booking_id" class="hover:bg-slate-50">
+                        <td class="px-4 py-2.5 font-mono-num text-xs text-slate-600 whitespace-nowrap">{{ ub.play_date }} · {{ ub.start_time }}-{{ ub.end_time }}</td>
+                        <td class="px-4 py-2.5 font-medium text-slate-800 whitespace-nowrap">{{ ub.court_name }}</td>
+                        <td class="px-4 py-2.5 text-slate-900">{{ ub.customer_name }}</td>
+                        <td class="px-4 py-2.5 text-xs whitespace-nowrap" :class="ub.status === 'PLAYING' ? 'text-green-700 font-medium' : 'text-amber-700 font-medium'">
+                          {{ ub.status === 'PLAYING' ? 'Đang chơi' : 'Chưa thu' }}
+                        </td>
+                        <td class="px-4 py-2.5 font-mono-num text-right text-slate-700 whitespace-nowrap">{{ formatVnd(getBookingTotal(ub)) }}</td>
+                        <td class="px-4 py-2.5 font-mono-num text-right font-semibold text-red-600 whitespace-nowrap">{{ formatVnd(ub.debt_amount) }}</td>
+                        <td class="px-4 py-2.5 text-right whitespace-nowrap">
+                          <button type="button" @click="openBookingDetail(ub.booking_id)" class="text-xs font-semibold text-green-700 hover:underline cursor-pointer">
+                            Thu tiền
+                          </button>
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </section>
+
+            <!-- ============ VIEW 2: LỊCH ĐẶT SÂN & KHÁCH CỐ ĐỊNH ============ -->
+            <section v-show="currentView === 'schedule'" class="space-y-4">
+              <div class="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h2 class="font-display text-xl font-bold text-slate-900">{{ t('navSchedule') }}</h2>
+                  <p class="text-xs text-slate-500 mt-0.5">Kéo-thả thẻ để đổi sân hoặc giờ chơi nhanh chóng</p>
+                </div>
+                <div class="flex items-center gap-1 p-1 bg-slate-100 rounded-lg">
+                  <button
+                    type="button"
+                    @click="scheduleMode = 'day'; loadSchedule()"
+                    :class="['px-3 py-1.5 text-xs font-medium rounded-md whitespace-nowrap cursor-pointer', scheduleMode === 'day' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600']"
+                  >Theo ngày</button>
+                  <button
+                    type="button"
+                    @click="scheduleMode = 'week'; loadSchedule()"
+                    :class="['px-3 py-1.5 text-xs font-medium rounded-md whitespace-nowrap cursor-pointer', scheduleMode === 'week' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600']"
+                  >Theo tuần</button>
+                  <button
+                    type="button"
+                    @click="scheduleMode = 'recurring'"
+                    :class="['px-3 py-1.5 text-xs font-medium rounded-md whitespace-nowrap cursor-pointer', scheduleMode === 'recurring' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600']"
+                  >Đặt cố định</button>
+                </div>
+              </div>
+
+              <!-- Thanh chọn ngày & lọc sân -->
+              <div v-if="scheduleMode !== 'recurring'" class="flex flex-wrap items-center gap-2 bg-white border border-slate-200 rounded-xl p-3">
+                <button type="button" @click="shiftScheduleDate(-1)" class="h-9 w-9 border border-slate-200 rounded-lg hover:bg-slate-50 inline-flex items-center justify-center cursor-pointer" aria-label="Lùi">
+                  <app-icon name="chevron-left" class="w-4 h-4"></app-icon>
+                </button>
+                <input v-model="scheduleDate" @change="loadSchedule" type="date" class="h-9 px-3 text-sm border border-slate-200 rounded-lg font-mono-num" />
+                <button type="button" @click="shiftScheduleDate(1)" class="h-9 w-9 border border-slate-200 rounded-lg hover:bg-slate-50 inline-flex items-center justify-center cursor-pointer" aria-label="Tiến">
+                  <app-icon name="chevron-right" class="w-4 h-4"></app-icon>
+                </button>
+                <button type="button" @click="scheduleDate = todayStr; loadSchedule()" class="h-9 px-3 border border-slate-200 rounded-lg text-xs font-medium hover:bg-slate-50 cursor-pointer">Hôm nay</button>
+
+                <select v-if="scheduleMode === 'week'" v-model="scheduleCourtFilter" @change="loadSchedule" class="h-9 px-3 text-sm border border-slate-200 rounded-lg ml-auto">
+                  <option value="">Tất cả sân</option>
+                  <option v-for="ct in activeCourts" :key="ct.court_id" :value="ct.court_id">{{ ct.court_name }}</option>
+                </select>
+                <div class="ml-auto flex items-center gap-3 text-xs text-slate-500">
+                  <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-amber-100 border border-amber-300"></span>Giờ cao điểm</span>
+                  <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-green-600"></span>Đang chơi</span>
+                  <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-sky-600"></span>Đã đặt</span>
+                </div>
+              </div>
+
+              <!-- Lưới Timeline theo NGÀY -->
+              <div v-if="scheduleMode === 'day'" class="bg-white border border-slate-200 rounded-xl overflow-hidden">
+                <div class="timeline-grid-wrapper">
+                  <div class="relative min-w-[780px]">
+                    <!-- Vạch đỏ thời gian thực -->
+                    <div
+                      v-if="scheduleDate === todayStr && timelineNowTopPx !== null"
+                      class="timeline-now-line"
+                      :style="{ top: (timelineNowTopPx + 40) + 'px' }"
+                    >
+                      <span class="timeline-now-dot"></span>
+                    </div>
+
+                    <!-- Hàng tiêu đề sân -->
+                    <div class="flex sticky top-0 z-30 bg-white border-b border-slate-200 h-10">
+                      <div class="w-16 shrink-0 border-r border-slate-200 text-[11px] font-medium text-slate-400 flex items-center justify-center">Giờ</div>
+                      <div
+                        v-for="ct in activeCourts"
+                        :key="ct.court_id"
+                        class="flex-1 min-w-[120px] border-r border-slate-200 last:border-r-0 flex items-center justify-center text-xs font-semibold text-slate-800"
+                      >
+                        {{ ct.court_name }}
+                      </div>
+                    </div>
+
+                    <!-- Thân lưới bước 30 phút -->
+                    <div class="flex relative">
+                      <!-- Cột giờ -->
+                      <div class="w-16 shrink-0 border-r border-slate-200 bg-slate-50">
+                        <div
+                          v-for="slot in timelineSlots"
+                          :key="slot"
+                          class="h-10 border-b border-slate-100 pr-2 flex items-start justify-end pt-0.5 text-[11px] font-mono-num text-slate-500"
+                        >
+                          {{ slot }}
+                        </div>
+                      </div>
+
+                      <!-- Các cột sân -->
+                      <div
+                        v-for="ct in activeCourts"
+                        :key="ct.court_id"
+                        class="flex-1 min-w-[120px] border-r border-slate-200 last:border-r-0 relative"
+                      >
+                        <div
+                          v-for="slot in timelineSlots"
+                          :key="slot"
+                          @click="openNewBookingModal({ court_id: ct.court_id, play_date: scheduleDate, start_time: slot })"
+                          @dragover.prevent="onDragOverCell(ct.court_id, slot)"
+                          @dragleave="dragOverKey = ''"
+                          @drop.prevent="onDropCell(ct.court_id, scheduleDate, slot)"
+                          :class="[
+                            'h-10 border-b border-slate-100 cursor-pointer transition-colors hover:bg-green-50/40',
+                            isPeakSlot(ct.sport_type, scheduleDate, slot) ? 'timeline-slot-peak' : '',
+                            dragOverKey === (ct.court_id + '_' + slot) ? 'timeline-drop-over' : ''
+                          ]"
+                        ></div>
+
+                        <!-- Các thẻ booking đặt chồng lên cột -->
+                        <div
+                          v-for="bk in getDayCourtBookings(ct.court_id)"
+                          :key="bk.booking_id"
+                          draggable="true"
+                          @dragstart="onDragStartBooking(bk, $event)"
+                          @click.stop="openBookingDetail(bk.booking_id)"
+                          :style="getTimelineEventStyle(bk)"
+                          :class="[
+                            'timeline-event border text-white',
+                            bk.status === 'PLAYING' ? 'bg-green-600 border-green-700' :
+                            (bk.status === 'COMPLETED' ? 'bg-slate-500 border-slate-600' : 'bg-sky-600 border-sky-700')
+                          ]"
+                        >
+                          <div class="font-semibold truncate">{{ bk.customer_name }}</div>
+                          <div class="font-mono-num opacity-90">{{ bk.start_time }}-{{ bk.end_time }}</div>
+                          <div v-if="bk.booking_type === 'FIXED'" class="opacity-85">Cố định</div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Lưới theo TUẦN -->
+              <div v-if="scheduleMode === 'week'" class="bg-white border border-slate-200 rounded-xl overflow-hidden">
+                <div class="overflow-x-auto">
+                  <div class="grid grid-cols-7 min-w-[840px] divide-x divide-slate-200">
+                    <div v-for="wd in weekDaysList" :key="wd.date" class="min-h-[360px] flex flex-col">
+                      <div :class="['px-3 py-2.5 border-b border-slate-200 text-center', wd.date === todayStr ? 'bg-green-50' : 'bg-slate-50']">
+                        <div class="text-xs font-semibold text-slate-800">{{ wd.label }}</div>
+                        <div class="text-[11px] font-mono-num text-slate-500">{{ wd.date }}</div>
+                      </div>
+                      <div class="p-2 space-y-2 flex-1">
+                        <div
+                          v-for="bk in getWeekDayBookings(wd.date)"
+                          :key="bk.booking_id"
+                          @click="openBookingDetail(bk.booking_id)"
+                          class="p-2 rounded-lg border border-slate-200 bg-white hover:border-green-400 cursor-pointer text-xs"
+                        >
+                          <div class="font-mono-num font-semibold text-green-700">{{ bk.start_time }}-{{ bk.end_time }}</div>
+                          <div class="font-medium text-slate-900 truncate mt-0.5">{{ bk.customer_name }}</div>
+                          <div class="text-[11px] text-slate-500">{{ getCourtName(bk.court_id) }}</div>
+                        </div>
+                        <div v-if="getWeekDayBookings(wd.date).length === 0" class="py-4 text-center text-[11px] text-slate-400">
+                          Trống
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Tab ĐẶT CỐ ĐỊNH HÀNG TUẦN -->
+              <div v-if="scheduleMode === 'recurring'" class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                <form @submit.prevent="previewRecurring" class="lg:col-span-6 bg-white border border-slate-200 rounded-xl p-5 space-y-4">
+                  <h3 class="font-display font-bold text-base text-slate-900">Tạo chuỗi lịch cố định hàng tuần</h3>
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label class="block text-xs font-medium text-slate-600 mb-1">Chọn sân</label>
+                      <select v-model="recurringForm.court_id" required class="w-full h-10 px-3 text-sm border border-slate-300 rounded-lg">
+                        <option v-for="ct in activeCourts" :key="ct.court_id" :value="ct.court_id">{{ ct.court_name }}</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label class="block text-xs font-medium text-slate-600 mb-1">Ngày bắt đầu</label>
+                      <input v-model="recurringForm.start_date" type="date" required class="w-full h-10 px-3 text-sm border border-slate-300 rounded-lg font-mono-num" />
+                    </div>
+                    <div>
+                      <label class="block text-xs font-medium text-slate-600 mb-1">Giờ bắt đầu</label>
+                      <input v-model="recurringForm.start_time" type="time" required class="w-full h-10 px-3 text-sm border border-slate-300 rounded-lg font-mono-num" />
+                    </div>
+                    <div>
+                      <label class="block text-xs font-medium text-slate-600 mb-1">Thời lượng (giờ)</label>
+                      <select v-model.number="recurringForm.duration_hours" class="w-full h-10 px-3 text-sm border border-slate-300 rounded-lg font-mono-num">
+                        <option :value="1">1 giờ</option>
+                        <option :value="1.5">1.5 giờ</option>
+                        <option :value="2">2 giờ</option>
+                        <option :value="2.5">2.5 giờ</option>
+                        <option :value="3">3 giờ</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <div>
+                    <label class="block text-xs font-medium text-slate-600 mb-1.5">Các thứ lặp lại trong tuần</label>
+                    <div class="flex flex-wrap gap-2">
+                      <button
+                        v-for="d in dowOptions"
+                        :key="d.value"
+                        type="button"
+                        @click="toggleRecurringDow(d.value)"
+                        :class="[
+                          'h-9 px-3 rounded-lg text-xs font-semibold border cursor-pointer',
+                          recurringForm.days_of_week.includes(d.value)
+                            ? 'bg-green-600 border-green-600 text-white'
+                            : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'
+                        ]"
+                      >{{ d.label }}</button>
+                    </div>
+                  </div>
+
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label class="block text-xs font-medium text-slate-600 mb-1">Số tuần lặp</label>
+                      <input v-model.number="recurringForm.num_weeks" type="number" min="1" max="52" required class="w-full h-10 px-3 text-sm border border-slate-300 rounded-lg font-mono-num" />
+                    </div>
+                    <div>
+                      <label class="block text-xs font-medium text-slate-600 mb-1">Giá riêng mỗi buổi (tùy chọn)</label>
+                      <input v-model="recurringForm.custom_price" type="number" step="1000" min="0" placeholder="Bỏ trống = tự giảm cố định" class="w-full h-10 px-3 text-sm border border-slate-300 rounded-lg font-mono-num" />
+                    </div>
+                    <div>
+                      <label class="block text-xs font-medium text-slate-600 mb-1">Tên CLB / Khách cố định</label>
+                      <input v-model.trim="recurringForm.customer_name" type="text" required placeholder="VD: CLB Cầu Lông ABC" class="w-full h-10 px-3 text-sm border border-slate-300 rounded-lg" />
+                    </div>
+                    <div>
+                      <label class="block text-xs font-medium text-slate-600 mb-1">Số điện thoại</label>
+                      <input v-model.trim="recurringForm.customer_phone" type="tel" placeholder="09xxxxxxxx" class="w-full h-10 px-3 text-sm border border-slate-300 rounded-lg font-mono-num" />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label class="block text-xs font-medium text-slate-600 mb-1">Ghi chú</label>
+                    <input v-model.trim="recurringForm.note" type="text" placeholder="Ghi chú thêm nếu có" class="w-full h-10 px-3 text-sm border border-slate-300 rounded-lg" />
+                  </div>
+
+                  <div class="flex items-center gap-2 pt-2">
+                    <button type="submit" class="flex-1 h-10 rounded-lg border border-green-600 text-green-700 hover:bg-green-50 text-sm font-semibold cursor-pointer">
+                      Xem trước &amp; Kiểm tra trùng
+                    </button>
+                    <button
+                      type="button"
+                      :disabled="!recurringPreview || recurringPreview.validCount === 0"
+                      @click="confirmCreateRecurring"
+                      class="flex-1 h-10 rounded-lg bg-green-600 hover:bg-green-700 disabled:opacity-40 text-white text-sm font-semibold cursor-pointer"
+                    >
+                      Tạo {{ recurringPreview ? recurringPreview.validCount : 0 }} buổi
+                    </button>
+                  </div>
+                </form>
+
+                <!-- Kết quả xem trước -->
+                <div class="lg:col-span-6 bg-white border border-slate-200 rounded-xl p-5">
+                  <h3 class="font-display font-bold text-base text-slate-900 mb-3">Kết quả kiểm tra lịch</h3>
+                  <div v-if="!recurringPreview" class="py-12 text-center text-sm text-slate-400">
+                    Điền thông tin bên trái và bấm <strong>Xem trước &amp; Kiểm tra trùng</strong> để hệ thống tự lọc ngày hợp lệ.
+                  </div>
+                  <div v-else class="space-y-4">
+                    <div class="p-3.5 rounded-lg bg-green-50 border border-green-200 text-sm text-green-900">
+                      Tổng <strong class="font-mono-num">{{ recurringPreview.validCount }}</strong> buổi hợp lệ trên <strong>{{ recurringPreview.court_name }}</strong>
+                      (tự giảm <strong>{{ recurringPreview.fixed_discount_pct }}%</strong>).
+                      Dự tính: <strong class="font-mono-num">{{ formatVnd(recurringPreview.totalFee) }}</strong>.
+                    </div>
+                    <div v-if="recurringPreview.skippedCount > 0" class="p-3.5 rounded-lg bg-amber-50 border border-amber-200 text-xs text-amber-900 space-y-1.5">
+                      <div class="font-semibold">Có {{ recurringPreview.skippedCount }} buổi bị trùng sẽ tự bỏ qua:</div>
+                      <ul class="list-disc pl-4 space-y-0.5">
+                        <li v-for="sk in recurringPreview.skippedDates" :key="sk.date" class="font-mono-num">
+                          {{ sk.date }} — {{ sk.reason }}
+                        </li>
+                      </ul>
+                    </div>
+                    <div class="max-h-64 overflow-y-auto border border-slate-100 rounded-lg divide-y divide-slate-100">
+                      <div v-for="vd in recurringPreview.validDates" :key="vd.date" class="px-3 py-2 flex items-center justify-between text-xs">
+                        <span class="font-mono-num text-slate-700">{{ vd.date }}</span>
+                        <span class="font-mono-num font-semibold text-green-700">{{ formatVnd(vd.court_fee) }}</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <!-- ============ VIEW 3: GHÉP KÈO ============ -->
+            <section v-show="currentView === 'matchmaking'" class="space-y-5">
+              <div class="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h2 class="font-display text-xl font-bold text-slate-900">{{ t('navMatchmaking') }}</h2>
+                  <p class="text-xs text-slate-500 mt-0.5">Quản lý slot người chơi, thu tiền lẻ và chép tin tuyển Zalo</p>
+                </div>
+                <button
+                  type="button"
+                  @click="openCreateMatchModal"
+                  class="h-9 px-3.5 rounded-lg bg-green-600 hover:bg-green-700 text-white text-sm font-medium inline-flex items-center gap-1.5 cursor-pointer"
+                >
+                  <app-icon name="plus" class="w-4 h-4"></app-icon>
+                  <span>Tạo kèo ghép</span>
+                </button>
+              </div>
+
+              <div v-if="matchList.length === 0" class="bg-white border border-slate-200 rounded-xl p-12 text-center text-sm text-slate-500">
+                Chưa có kèo ghép người chơi nào. Bấm "+ Tạo kèo ghép" để bắt đầu.
+              </div>
+
+              <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+                <div v-for="mm in matchList" :key="mm.match_id" class="bg-white border border-slate-200 rounded-xl p-4 flex flex-col justify-between gap-4">
+                  <div>
+                    <div class="flex items-start justify-between gap-2">
+                      <div>
+                        <h3 class="font-display font-bold text-base text-slate-900">{{ mm.court_name }}</h3>
+                        <p class="text-xs text-slate-500 font-mono-num mt-0.5">{{ mm.play_date }} · {{ mm.start_time }}-{{ mm.end_time }}</p>
+                      </div>
+                      <span
+                        class="text-xs font-semibold whitespace-nowrap"
+                        :class="mm.status === 'OPEN' ? 'text-green-700' : (mm.status === 'FULL' ? 'text-amber-700' : 'text-slate-400')"
+                      >
+                        {{ mm.status === 'OPEN' ? 'Đang tuyển' : (mm.status === 'FULL' ? 'Đã đủ' : 'Đã đóng') }}
+                      </span>
+                    </div>
+
+                    <div class="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-600">
+                      <span>Trình độ: <strong class="text-slate-900">{{ mm.skill_level }}</strong></span>
+                      <span aria-hidden="true">·</span>
+                      <span class="font-mono-num">Thiếu <strong class="text-red-600">{{ mm.remaining_slots }}</strong>/{{ mm.needed_players }}</span>
+                      <span aria-hidden="true">·</span>
+                      <span class="font-mono-num"><strong class="text-green-700">{{ formatVnd(mm.fee_per_player) }}</strong>/người</span>
+                    </div>
+
+                    <div class="mt-3 pt-3 border-t border-slate-100 space-y-2 max-h-40 overflow-y-auto">
+                      <div v-if="mm.participants.length === 0" class="text-xs text-slate-400">Chưa có người tham gia.</div>
+                      <div v-for="p in mm.participants" :key="p.id" class="flex items-center justify-between gap-2 text-xs">
+                        <div class="min-w-0">
+                          <div class="font-medium text-slate-800 truncate">{{ p.name }}</div>
+                          <div class="text-[11px] font-mono-num text-slate-400">{{ p.phone || 'Chưa có SĐT' }}</div>
+                        </div>
+                        <div v-if="p.paid" class="text-green-700 font-semibold whitespace-nowrap">Đã trả ({{ p.method === 'TRANSFER' ? 'CK' : 'TM' }})</div>
+                        <div v-else class="flex items-center gap-1 shrink-0">
+                          <button type="button" @click="payMatchPlayer(mm.match_id, p.id, 'CASH')" class="px-2 py-1 rounded border border-slate-200 hover:bg-slate-50 font-medium cursor-pointer">Thu TM</button>
+                          <button type="button" @click="payMatchPlayer(mm.match_id, p.id, 'TRANSFER')" class="px-2 py-1 rounded border border-green-200 bg-green-50 hover:bg-green-100 text-green-700 font-medium cursor-pointer">Thu CK</button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-100">
+                    <button
+                      v-if="mm.status === 'OPEN'"
+                      type="button"
+                      @click="openAddParticipantModal(mm)"
+                      class="flex-1 h-9 rounded-lg bg-green-600 hover:bg-green-700 text-white text-xs font-semibold cursor-pointer"
+                    >+ Thêm người</button>
+                    <button
+                      type="button"
+                      @click="copyMatchZalo(mm)"
+                      class="flex-1 h-9 rounded-lg border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-slate-700 cursor-pointer"
+                    >Chép tin tuyển</button>
+                    <button
+                      type="button"
+                      @click="selectedMatch = mm"
+                      class="h-9 px-2.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-xs font-medium text-slate-600 cursor-pointer"
+                    >Chi tiết</button>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <!-- ============ VIEW 4: NƯỚC, THUÊ ĐỒ & KHO ============ -->
+            <section v-show="currentView === 'pos'" class="space-y-4">
+              <div class="flex flex-wrap items-center justify-between gap-3">
+                <h2 class="font-display text-xl font-bold text-slate-900">{{ t('navPos') }}</h2>
+                <div class="flex items-center gap-1 p-1 bg-slate-100 rounded-lg">
+                  <button
+                    type="button"
+                    @click="posTab = 'retail'"
+                    :class="['px-3 py-1.5 text-xs font-medium rounded-md whitespace-nowrap cursor-pointer', posTab === 'retail' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600']"
+                  >Bán lẻ tại quầy</button>
+                  <button
+                    type="button"
+                    @click="posTab = 'inventory'"
+                    :class="['px-3 py-1.5 text-xs font-medium rounded-md whitespace-nowrap cursor-pointer', posTab === 'inventory' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600']"
+                  >Quản lý Kho &amp; Giá</button>
+                </div>
+              </div>
+
+              <!-- TAB BÁN LẺ POS -->
+              <div v-if="posTab === 'retail'" class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+                <div class="lg:col-span-8 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
+                  <button
+                    v-for="item in activeInventory"
+                    :key="item.item_id"
+                    type="button"
+                    @click="addToPosCart(item)"
+                    class="bg-white border border-slate-200 hover:border-green-500 rounded-xl p-3 text-left flex flex-col justify-between transition-colors cursor-pointer"
+                  >
+                    <div class="w-full aspect-[4/3] rounded-lg bg-slate-50 border border-slate-100 flex items-center justify-center overflow-hidden mb-2.5">
+                      <img v-if="item.image_url" :src="item.image_url" :alt="item.item_name" referrerpolicy="no-referrer" class="w-full h-full object-cover" @error="item.image_url = ''" />
+                      <app-icon v-else :name="item.category === 'RENTAL' ? 'shield' : 'coffee'" class="w-7 h-7 text-green-600"></app-icon>
+                    </div>
+                    <div class="text-xs font-semibold text-slate-900 line-clamp-2 min-h-[32px]">{{ item.item_name }}</div>
+                    <div class="mt-2 flex items-center justify-between text-xs">
+                      <span class="font-mono-num font-bold text-green-700">{{ formatVnd(item.sell_price) }}</span>
+                      <span :class="['font-mono-num text-[11px]', item.category === 'SALE' && item.stock_qty <= item.min_stock_alert ? 'text-red-600 font-bold' : 'text-slate-400']">
+                        {{ item.category === 'RENTAL' ? 'Thuê' : ('SL ' + item.stock_qty) }}
+                      </span>
+                    </div>
+                  </button>
+                </div>
+
+                <!-- Giỏ hàng POS -->
+                <div class="lg:col-span-4 bg-white border border-slate-200 rounded-xl p-4 space-y-4 lg:sticky lg:top-20">
+                  <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                    <h3 class="font-display font-semibold text-sm text-slate-900">Đơn bán lẻ</h3>
+                    <button v-if="posCart.length > 0" type="button" @click="posCart = []" class="text-xs text-red-600 hover:underline cursor-pointer">Xóa giỏ</button>
+                  </div>
+                  <div v-if="posCart.length === 0" class="py-8 text-center text-xs text-slate-400">
+                    Chạm vào sản phẩm bên trái để thêm vào đơn.
+                  </div>
+                  <div v-else class="space-y-2.5 max-h-64 overflow-y-auto">
+                    <div v-for="ci in posCart" :key="ci.item_id" class="flex items-center justify-between gap-2 text-xs">
+                      <div class="min-w-0 flex-1">
+                        <div class="font-medium text-slate-900 truncate">{{ ci.item_name }}</div>
+                        <div class="font-mono-num text-slate-500">{{ formatVnd(ci.sell_price) }}</div>
+                      </div>
+                      <div class="flex items-center gap-1 shrink-0">
+                        <button type="button" @click="changePosCartQty(ci.item_id, -1)" class="w-7 h-7 rounded border border-slate-200 hover:bg-slate-50 font-bold cursor-pointer">-</button>
+                        <span class="w-6 text-center font-mono-num font-semibold">{{ ci.qty }}</span>
+                        <button type="button" @click="changePosCartQty(ci.item_id, 1)" class="w-7 h-7 rounded border border-slate-200 hover:bg-slate-50 font-bold cursor-pointer">+</button>
+                      </div>
+                      <div class="w-20 text-right font-mono-num font-semibold text-slate-800">{{ formatVnd(ci.sell_price * ci.qty) }}</div>
+                    </div>
+                  </div>
+
+                  <div class="pt-3 border-t border-slate-100 space-y-3">
+                    <div class="flex items-center justify-between text-sm font-bold">
+                      <span>Tổng cộng</span>
+                      <span class="font-mono-num text-green-700 text-lg">{{ formatVnd(posCartTotal) }}</span>
+                    </div>
+                    <input v-model.trim="posCustomerName" type="text" placeholder="Tên khách (mặc định Khách lẻ)" class="w-full h-9 px-3 text-xs border border-slate-200 rounded-lg" />
+                    <div class="grid grid-cols-2 gap-2">
+                      <button
+                        type="button"
+                        @click="posPayMethod = 'CASH'"
+                        :class="['h-9 rounded-lg border text-xs font-semibold cursor-pointer', posPayMethod === 'CASH' ? 'bg-green-50 border-green-600 text-green-700' : 'border-slate-200 text-slate-600']"
+                      >Tiền mặt</button>
+                      <button
+                        type="button"
+                        @click="posPayMethod = 'TRANSFER'"
+                        :class="['h-9 rounded-lg border text-xs font-semibold cursor-pointer', posPayMethod === 'TRANSFER' ? 'bg-green-50 border-green-600 text-green-700' : 'border-slate-200 text-slate-600']"
+                      >Chuyển khoản</button>
+                    </div>
+                    <div v-if="posPayMethod === 'TRANSFER' && posCartTotal > 0" class="text-center p-2 bg-slate-50 rounded-lg border border-slate-200">
+                      <img :src="buildQrUrl(posCartTotal, 'Ban le tai quay')" alt="VietQR" class="w-40 mx-auto rounded" />
+                    </div>
+                    <button
+                      type="button"
+                      :disabled="posCart.length === 0"
+                      @click="submitRetailCheckout"
+                      class="w-full h-10 rounded-lg bg-green-600 hover:bg-green-700 disabled:opacity-40 text-white text-sm font-semibold cursor-pointer"
+                    >Đã nhận tiền</button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- TAB QUẢN LÝ KHO & GIÁ -->
+              <div v-if="posTab === 'inventory'" class="bg-white border border-slate-200 rounded-xl overflow-hidden">
+                <div class="px-4 py-3 border-b border-slate-200 flex items-center justify-between gap-2">
+                  <span class="text-sm font-semibold text-slate-900">Danh mục kho nước &amp; đồ thuê</span>
+                  <button
+                    v-if="user.role === 'OWNER'"
+                    type="button"
+                    @click="openInventoryItemModal()"
+                    class="h-8 px-3 rounded-lg bg-green-600 hover:bg-green-700 text-white text-xs font-semibold cursor-pointer"
+                  >+ Thêm mặt hàng</button>
+                </div>
+                <div class="overflow-x-auto">
+                  <table class="w-full text-left text-sm">
+                    <thead class="bg-slate-50 text-xs text-slate-500 border-b border-slate-200">
+                      <tr>
+                        <th class="px-4 py-2.5 font-medium">Tên món</th>
+                        <th class="px-4 py-2.5 font-medium">Loại</th>
+                        <th class="px-4 py-2.5 font-medium text-right">Giá bán</th>
+                        <th v-if="user.role === 'OWNER'" class="px-4 py-2.5 font-medium text-right">Giá vốn</th>
+                        <th class="px-4 py-2.5 font-medium text-right">Tồn kho</th>
+                        <th class="px-4 py-2.5 font-medium text-right">Cảnh báo</th>
+                        <th class="px-4 py-2.5 font-medium text-right">Thao tác</th>
+                      </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100">
+                      <tr v-for="item in inventoryList" :key="item.item_id" class="hover:bg-slate-50">
+                        <td class="px-4 py-2.5 font-medium text-slate-900">{{ item.item_name }}</td>
+                        <td class="px-4 py-2.5 text-xs text-slate-600">{{ item.category === 'RENTAL' ? 'Cho thuê' : 'Bán' }}</td>
+                        <td class="px-4 py-2.5 font-mono-num text-right text-slate-900">{{ formatVnd(item.sell_price) }}</td>
+                        <td v-if="user.role === 'OWNER'" class="px-4 py-2.5 font-mono-num text-right text-slate-500">{{ formatVnd(item.cost_price) }}</td>
+                        <td class="px-4 py-2.5 font-mono-num text-right" :class="item.stock_qty <= item.min_stock_alert ? 'text-red-600 font-bold' : 'text-slate-900'">
+                          {{ item.stock_qty }}
+                        </td>
+                        <td class="px-4 py-2.5 font-mono-num text-right text-xs text-slate-500">{{ item.min_stock_alert }}</td>
+                        <td class="px-4 py-2.5 text-right whitespace-nowrap space-x-2">
+                          <button type="button" @click="openImportStockModal(item)" class="text-xs font-semibold text-green-700 hover:underline cursor-pointer">Nhập thêm</button>
+                          <button v-if="user.role === 'OWNER'" type="button" @click="openInventoryItemModal(item)" class="text-xs font-medium text-slate-600 hover:underline cursor-pointer">Sửa</button>
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </section>
+
+            <!-- ============ VIEW 5: KHÁCH HÀNG & CÔNG NỢ ============ -->
+            <section v-show="currentView === 'customers'" class="space-y-4">
+              <div class="flex flex-wrap items-center justify-between gap-3">
+                <h2 class="font-display text-xl font-bold text-slate-900">{{ t('navCustomers') }}</h2>
+                <div class="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    @click="customerDebtOnly = !customerDebtOnly; loadCustomers()"
+                    :class="['h-9 px-3 rounded-lg border text-xs font-semibold cursor-pointer', customerDebtOnly ? 'bg-red-50 border-red-300 text-red-700' : 'bg-white border-slate-200 text-slate-700']"
+                  >Đang còn nợ</button>
+                  <button type="button" @click="exportCustomersExcel" class="h-9 px-3 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 cursor-pointer">
+                    Xuất Excel
+                  </button>
+                </div>
+              </div>
+
+              <div class="bg-white border border-slate-200 rounded-xl p-3">
+                <input
+                  v-model="customerSearch"
+                  @input="debouncedLoadCustomers"
+                  type="text"
+                  placeholder="Tìm tên khách hoặc số điện thoại..."
+                  class="w-full max-w-md h-9 px-3 text-sm border border-slate-200 rounded-lg"
+                />
+              </div>
+
+              <div class="bg-white border border-slate-200 rounded-xl overflow-hidden">
+                <div class="overflow-x-auto">
+                  <table class="w-full text-left text-sm">
+                    <thead class="bg-slate-50 text-xs text-slate-500 border-b border-slate-200">
+                      <tr>
+                        <th class="px-4 py-2.5 font-medium">Khách hàng</th>
+                        <th class="px-4 py-2.5 font-medium">Số điện thoại</th>
+                        <th class="px-4 py-2.5 font-medium text-right">Số buổi</th>
+                        <th class="px-4 py-2.5 font-medium text-right">Tổng chi tiêu</th>
+                        <th class="px-4 py-2.5 font-medium text-right">Còn nợ</th>
+                        <th class="px-4 py-2.5 font-medium">Buổi hẹn tới</th>
+                        <th class="px-4 py-2.5 font-medium text-right">Chi tiết</th>
+                      </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100">
+                      <tr v-for="cus in customerList" :key="cus.customer_id" class="hover:bg-slate-50">
+                        <td class="px-4 py-2.5 font-medium text-slate-900">{{ cus.customer_name }}</td>
+                        <td class="px-4 py-2.5 font-mono-num text-xs text-slate-600">{{ cus.phone || '—' }}</td>
+                        <td class="px-4 py-2.5 font-mono-num text-right text-slate-700">{{ cus.total_sessions }}</td>
+                        <td class="px-4 py-2.5 font-mono-num text-right text-slate-800">{{ formatVnd(cus.total_spent) }}</td>
+                        <td class="px-4 py-2.5 font-mono-num text-right font-semibold" :class="cus.total_debt > 0 ? 'text-red-600' : 'text-slate-400'">
+                          {{ formatVnd(cus.total_debt) }}
+                        </td>
+                        <td class="px-4 py-2.5 font-mono-num text-xs text-slate-600 whitespace-nowrap">{{ cus.next_booking || '—' }}</td>
+                        <td class="px-4 py-2.5 text-right whitespace-nowrap">
+                          <button type="button" @click="openCustomerDetail(cus.customer_id)" class="text-xs font-semibold text-green-700 hover:underline cursor-pointer">
+                            {{ cus.total_debt > 0 ? 'Xem / Thu nợ' : 'Xem lịch sử' }}
+                          </button>
+                        </td>
+                      </tr>
+                      <tr v-if="customerList.length === 0">
+                        <td colspan="7" class="px-4 py-10 text-center text-xs text-slate-400">Không có khách hàng phù hợp.</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </section>
+
+            <!-- ============ VIEW 6: THU CHI (OWNER ONLY) ============ -->
+            <section v-if="user.role === 'OWNER'" v-show="currentView === 'finance'" class="space-y-4">
+              <div class="flex flex-wrap items-center justify-between gap-3">
+                <h2 class="font-display text-xl font-bold text-slate-900">{{ t('navFinance') }}</h2>
+                <div class="flex flex-wrap items-center gap-2">
+                  <input v-model="financeFilter.startDate" type="date" class="h-9 px-2.5 text-xs border border-slate-200 rounded-lg font-mono-num bg-white" />
+                  <span class="text-xs text-slate-400">đến</span>
+                  <input v-model="financeFilter.endDate" type="date" class="h-9 px-2.5 text-xs border border-slate-200 rounded-lg font-mono-num bg-white" />
+                  <button type="button" @click="loadFinance" class="h-9 px-3 rounded-lg bg-slate-900 text-white text-xs font-semibold cursor-pointer">Lọc</button>
+                  <button type="button" @click="openExpenseModal" class="h-9 px-3 rounded-lg bg-green-600 hover:bg-green-700 text-white text-xs font-semibold cursor-pointer">+ Thêm khoản chi</button>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4">
+                <div class="bg-white border border-slate-200 rounded-xl p-4">
+                  <div class="text-xs text-slate-500">Tổng đã thu</div>
+                  <div class="mt-1.5 font-mono-num text-xl font-bold text-green-700">{{ formatVnd(financeData.summary.total_income) }}</div>
+                </div>
+                <div class="bg-white border border-slate-200 rounded-xl p-4">
+                  <div class="text-xs text-slate-500">Tổng đã chi</div>
+                  <div class="mt-1.5 font-mono-num text-xl font-bold text-red-600">{{ formatVnd(financeData.summary.total_expense) }}</div>
+                </div>
+                <div class="bg-white border border-slate-200 rounded-xl p-4">
+                  <div class="text-xs text-slate-500">Thực còn lại</div>
+                  <div class="mt-1.5 font-mono-num text-xl font-bold text-slate-900">{{ formatVnd(financeData.summary.net_balance) }}</div>
+                </div>
+                <div class="bg-white border border-slate-200 rounded-xl p-4">
+                  <div class="text-xs text-slate-500">Tiền chuyển khoản</div>
+                  <div class="mt-1.5 font-mono-num text-xl font-bold text-slate-900">{{ formatVnd(financeData.summary.transfer_income) }}</div>
+                  <div class="text-[11px] font-mono-num text-slate-500 mt-0.5">Tiền mặt: {{ formatVnd(financeData.summary.cash_income) }}</div>
+                </div>
+              </div>
+
+              <div class="bg-white border border-slate-200 rounded-xl overflow-hidden">
+                <div class="px-4 py-2.5 border-b border-slate-200 flex items-center gap-1 bg-slate-50">
+                  <button
+                    type="button"
+                    @click="financeTab = 'income'"
+                    :class="['px-3 py-1.5 text-xs font-semibold rounded-md cursor-pointer', financeTab === 'income' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600']"
+                  >Tiền thu ({{ financeData.incomes.length }})</button>
+                  <button
+                    type="button"
+                    @click="financeTab = 'expense'"
+                    :class="['px-3 py-1.5 text-xs font-semibold rounded-md cursor-pointer', financeTab === 'expense' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600']"
+                  >Tiền chi ({{ financeData.expenses.length }})</button>
+                </div>
+
+                <div class="overflow-x-auto">
+                  <table class="w-full text-left text-sm">
+                    <thead class="bg-slate-50 text-xs text-slate-500 border-b border-slate-200">
+                      <tr>
+                        <th class="px-4 py-2.5 font-medium">Thời gian</th>
+                        <th class="px-4 py-2.5 font-medium">Sân / Khu vực</th>
+                        <th class="px-4 py-2.5 font-medium">Khách / Nội dung</th>
+                        <th class="px-4 py-2.5 font-medium">Hình thức</th>
+                        <th class="px-4 py-2.5 font-medium">Người ghi</th>
+                        <th class="px-4 py-2.5 font-medium text-right">Số tiền</th>
+                        <th class="px-4 py-2.5 font-medium text-right">Xóa</th>
+                      </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100">
+                      <tr v-for="tx in (financeTab === 'income' ? financeData.incomes : financeData.expenses)" :key="tx.tx_id" class="hover:bg-slate-50">
+                        <td class="px-4 py-2.5 font-mono-num text-xs text-slate-600 whitespace-nowrap">{{ tx.tx_datetime }}</td>
+                        <td class="px-4 py-2.5 text-xs text-slate-700 whitespace-nowrap">{{ tx.court_name }}</td>
+                        <td class="px-4 py-2.5">
+                          <div class="text-xs font-medium text-slate-900">{{ tx.customer_name || tx.category }}</div>
+                          <div class="text-[11px] text-slate-500">{{ tx.description }}</div>
+                        </td>
+                        <td class="px-4 py-2.5 text-xs whitespace-nowrap">{{ tx.payment_method === 'TRANSFER' ? 'CK' : 'TM' }}</td>
+                        <td class="px-4 py-2.5 text-xs text-slate-600 whitespace-nowrap">{{ tx.collector_name }}</td>
+                        <td class="px-4 py-2.5 font-mono-num text-right font-semibold whitespace-nowrap" :class="financeTab === 'income' ? 'text-green-700' : 'text-red-600'">
+                          {{ financeTab === 'income' ? '+' : '-' }}{{ formatVnd(tx.amount) }}
+                        </td>
+                        <td class="px-4 py-2.5 text-right">
+                          <button type="button" @click="confirmDeleteTx(tx)" class="text-xs text-red-600 hover:underline cursor-pointer">Xóa</button>
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </section>
+
+            <!-- ============ VIEW 7: BÁO CÁO (OWNER ONLY) ============ -->
+            <section v-if="user.role === 'OWNER'" v-show="currentView === 'reports'" class="space-y-5">
+              <div class="flex flex-wrap items-center justify-between gap-3 no-print">
+                <h2 class="font-display text-xl font-bold text-slate-900">{{ t('navReports') }}</h2>
+                <div class="flex flex-wrap items-center gap-2">
+                  <button type="button" @click="setReportPreset('month')" class="h-8 px-2.5 rounded-lg border border-slate-200 bg-white text-xs font-medium hover:bg-slate-50 cursor-pointer">Tháng này</button>
+                  <button type="button" @click="setReportPreset('quarter')" class="h-8 px-2.5 rounded-lg border border-slate-200 bg-white text-xs font-medium hover:bg-slate-50 cursor-pointer">Quý này</button>
+                  <input v-model="reportFilter.startDate" type="date" class="h-8 px-2 text-xs border border-slate-200 rounded-lg font-mono-num bg-white" />
+                  <input v-model="reportFilter.endDate" type="date" class="h-8 px-2 text-xs border border-slate-200 rounded-lg font-mono-num bg-white" />
+                  <select v-model="reportFilter.sportType" class="h-8 px-2 text-xs border border-slate-200 rounded-lg bg-white">
+                    <option value="ALL">Mọi loại sân</option>
+                    <option value="BADMINTON">Cầu lông</option>
+                    <option value="PICKLEBALL">Pickleball</option>
+                  </select>
+                  <button type="button" @click="loadReports" class="h-8 px-3 rounded-lg bg-green-600 text-white text-xs font-semibold cursor-pointer">Xem</button>
+                  <button type="button" @click="printReport" class="h-8 px-2.5 rounded-lg border border-slate-200 bg-white text-xs font-medium cursor-pointer">In</button>
+                  <button type="button" @click="exportReportsExcel" class="h-8 px-2.5 rounded-lg border border-slate-200 bg-white text-xs font-medium cursor-pointer">Xuất Excel</button>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4">
+                <div class="bg-white border border-slate-200 rounded-xl p-4">
+                  <div class="text-xs text-slate-500">Tổng doanh thu</div>
+                  <div class="mt-1.5 font-mono-num text-xl font-bold text-slate-900">{{ formatVnd(reportData.kpis.total_revenue) }}</div>
+                  <div class="text-[11px] font-mono-num text-slate-500 mt-1">
+                    Sân: {{ formatVnd(reportData.kpis.court_revenue) }} · Nước/Đồ: {{ formatVnd(reportData.kpis.items_revenue) }}
+                  </div>
+                </div>
+                <div class="bg-white border border-slate-200 rounded-xl p-4">
+                  <div class="text-xs text-slate-500">Tỷ lệ lấp sân</div>
+                  <div class="mt-1.5 font-mono-num text-xl font-bold text-green-700">{{ reportData.kpis.occupancy_pct }}%</div>
+                  <div class="text-[11px] font-mono-num text-slate-500 mt-1">{{ reportData.kpis.booked_hours }} / {{ reportData.kpis.capacity_hours }} giờ</div>
+                </div>
+                <div class="bg-white border border-slate-200 rounded-xl p-4">
+                  <div class="text-xs text-slate-500">Lãi thật (Sau chi phí)</div>
+                  <div class="mt-1.5 font-mono-num text-xl font-bold" :class="reportData.kpis.net_profit >= 0 ? 'text-green-700' : 'text-red-600'">
+                    {{ formatVnd(reportData.kpis.net_profit) }}
+                  </div>
+                  <div class="text-[11px] font-mono-num text-slate-500 mt-1">Chi: {{ formatVnd(reportData.kpis.total_expense) }}</div>
+                </div>
+                <div class="bg-white border border-slate-200 rounded-xl p-4">
+                  <div class="text-xs text-slate-500">Khách còn nợ</div>
+                  <div class="mt-1.5 font-mono-num text-xl font-bold text-red-600">{{ formatVnd(reportData.kpis.total_debt) }}</div>
+                </div>
+              </div>
+
+              <!-- 2 Biểu đồ Chart.js -->
+              <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+                <div class="lg:col-span-7 bg-white border border-slate-200 rounded-xl p-4">
+                  <h3 class="font-display font-semibold text-sm text-slate-900 mb-3">Doanh thu theo tuần</h3>
+                  <div class="h-64 relative"><canvas id="chart-weekly-bar"></canvas></div>
+                </div>
+                <div class="lg:col-span-5 bg-white border border-slate-200 rounded-xl p-4">
+                  <h3 class="font-display font-semibold text-sm text-slate-900 mb-3">Tỷ trọng doanh thu từng sân</h3>
+                  <div class="h-64 relative"><canvas id="chart-court-doughnut"></canvas></div>
+                </div>
+              </div>
+
+              <!-- Heatmap Giờ đông khách -->
+              <div class="bg-white border border-slate-200 rounded-xl p-4 overflow-x-auto">
+                <div class="flex items-center justify-between mb-3">
+                  <h3 class="font-display font-semibold text-sm text-slate-900">Bảng nhiệt giờ đông khách</h3>
+                  <span class="text-xs text-slate-500">Bấm vào ô bất kỳ để xem chi tiết lượt đặt</span>
+                </div>
+                <table class="w-full border-separate border-spacing-1 text-[11px]">
+                  <thead>
+                    <tr>
+                      <th class="w-10 text-left text-slate-500 font-medium">Thứ</th>
+                      <th v-for="hr in reportData.heatmap.hours" :key="hr" class="font-mono-num text-slate-500 font-medium">{{ hr }}h</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr v-for="day in reportData.heatmap.days" :key="day.dow">
+                      <td class="font-semibold text-slate-700">{{ day.label }}</td>
+                      <td v-for="hr in reportData.heatmap.hours" :key="hr" class="p-0">
+                        <button
+                          type="button"
+                          @click="openHeatmapCell(day, hr)"
+                          :class="['w-full heatmap-cell rounded font-mono-num font-semibold cursor-pointer', getHeatClass(reportData.heatmap.counts[day.dow + '_' + hr] || 0)]"
+                        >
+                          {{ reportData.heatmap.counts[day.dow + '_' + hr] || '' }}
+                        </button>
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+
+              <!-- Top khách chi tiêu -->
+              <div class="bg-white border border-slate-200 rounded-xl p-4">
+                <h3 class="font-display font-semibold text-sm text-slate-900 mb-3">Top khách hàng chi tiêu nhiều nhất</h3>
+                <div v-if="reportData.top_customers.length === 0" class="py-6 text-center text-xs text-slate-400">Chưa có dữ liệu trong kỳ.</div>
+                <div v-else class="space-y-3">
+                  <div v-for="(tc, idx) in reportData.top_customers" :key="idx" class="space-y-1">
+                    <div class="flex items-center justify-between text-xs">
+                      <span class="font-medium text-slate-800">{{ idx + 1 }}. {{ tc.customer_name }} <span class="text-slate-400 font-mono-num">({{ tc.sessions }} lượt)</span></span>
+                      <span class="font-mono-num font-semibold text-slate-900">{{ formatVnd(tc.amount) }}</span>
+                    </div>
+                    <div class="h-2 bg-slate-100 rounded-full overflow-hidden">
+                      <div class="h-full bg-green-600 rounded-full" :style="{ width: getTopCustomerPct(tc.amount) + '%' }"></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <!-- ============ VIEW 8: CÀI ĐẶT (OWNER ONLY) ============ -->
+            <section v-if="user.role === 'OWNER'" v-show="currentView === 'settings'" class="space-y-4">
+              <div class="flex flex-wrap items-center justify-between gap-3">
+                <h2 class="font-display text-xl font-bold text-slate-900">{{ t('navSettings') }}</h2>
+                <div class="flex items-center gap-1 p-1 bg-slate-100 rounded-lg overflow-x-auto">
+                  <button type="button" @click="settingsTab = 'venue'" :class="['px-3 py-1.5 text-xs font-medium rounded-md whitespace-nowrap cursor-pointer', settingsTab === 'venue' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600']">Thông tin sân &amp; QR</button>
+                  <button type="button" @click="settingsTab = 'courts'" :class="['px-3 py-1.5 text-xs font-medium rounded-md whitespace-nowrap cursor-pointer', settingsTab === 'courts' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600']">Danh sách sân</button>
+                  <button type="button" @click="settingsTab = 'pricing'" :class="['px-3 py-1.5 text-xs font-medium rounded-md whitespace-nowrap cursor-pointer', settingsTab === 'pricing' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600']">Bảng giá</button>
+                  <button type="button" @click="settingsTab = 'users'; loadUsers()" :class="['px-3 py-1.5 text-xs font-medium rounded-md whitespace-nowrap cursor-pointer', settingsTab === 'users' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600']">Người dùng</button>
+                </div>
+              </div>
+
+              <!-- Sub-tab: Thông tin sân & QR -->
+              <form v-if="settingsTab === 'venue'" @submit.prevent="saveVenueSettings" class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+                <div class="lg:col-span-8 bg-white border border-slate-200 rounded-xl p-5 grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label class="block text-xs font-medium text-slate-600 mb-1">Tên cụm sân</label>
+                    <input v-model.trim="settingsForm.venue_name" type="text" required class="w-full h-10 px-3 text-sm border border-slate-300 rounded-lg" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-medium text-slate-600 mb-1">Hotline</label>
+                    <input v-model.trim="settingsForm.venue_phone" type="text" class="w-full h-10 px-3 text-sm border border-slate-300 rounded-lg font-mono-num" />
+                  </div>
+                  <div class="sm:col-span-2">
+                    <label class="block text-xs font-medium text-slate-600 mb-1">Địa chỉ sân</label>
+                    <input v-model.trim="settingsForm.venue_address" type="text" class="w-full h-10 px-3 text-sm border border-slate-300 rounded-lg" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-medium text-slate-600 mb-1">Mã BIN ngân hàng VietQR</label>
+                    <input v-model.trim="settingsForm.bank_bin" type="text" placeholder="970436" class="w-full h-10 px-3 text-sm border border-slate-300 rounded-lg font-mono-num" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-medium text-slate-600 mb-1">Số tài khoản</label>
+                    <input v-model.trim="settingsForm.bank_account_no" type="text" class="w-full h-10 px-3 text-sm border border-slate-300 rounded-lg font-mono-num" />
+                  </div>
+                  <div class="sm:col-span-2">
+                    <label class="block text-xs font-medium text-slate-600 mb-1">Tên chủ tài khoản (không dấu)</label>
+                    <input v-model.trim="settingsForm.bank_account_name" type="text" class="w-full h-10 px-3 text-sm border border-slate-300 rounded-lg" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-medium text-slate-600 mb-1">Giờ mở cửa</label>
+                    <input v-model="settingsForm.open_time" type="time" class="w-full h-10 px-3 text-sm border border-slate-300 rounded-lg font-mono-num" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-medium text-slate-600 mb-1">Giờ đóng cửa</label>
+                    <input v-model="settingsForm.close_time" type="time" class="w-full h-10 px-3 text-sm border border-slate-300 rounded-lg font-mono-num" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-medium text-slate-600 mb-1">Cảnh báo vàng trước (phút)</label>
+                    <input v-model.number="settingsForm.warn_before_minutes" type="number" min="1" max="60" class="w-full h-10 px-3 text-sm border border-slate-300 rounded-lg font-mono-num" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-medium text-slate-600 mb-1">Phụ thu ngày lễ (%)</label>
+                    <input v-model.number="settingsForm.holiday_surcharge_pct" type="number" min="0" max="200" class="w-full h-10 px-3 text-sm border border-slate-300 rounded-lg font-mono-num" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-medium text-slate-600 mb-1">Giảm khách cố định (%)</label>
+                    <input v-model.number="settingsForm.fixed_discount_pct" type="number" min="0" max="80" class="w-full h-10 px-3 text-sm border border-slate-300 rounded-lg font-mono-num" />
+                  </div>
+                  <div class="sm:col-span-2">
+                    <label class="block text-xs font-medium text-slate-600 mb-1">Ngày lễ (YYYY-MM-DD, cách nhau dấu phẩy)</label>
+                    <input v-model.trim="settingsForm.holiday_dates" type="text" class="w-full h-10 px-3 text-sm border border-slate-300 rounded-lg font-mono-num" />
+                  </div>
+                  <div class="sm:col-span-2 pt-2">
+                    <button type="submit" class="h-10 px-5 rounded-lg bg-green-600 hover:bg-green-700 text-white text-sm font-semibold cursor-pointer">Lưu cấu hình</button>
+                  </div>
+                </div>
+                <div class="lg:col-span-4 bg-white border border-slate-200 rounded-xl p-5 text-center space-y-3">
+                  <h3 class="font-display font-semibold text-sm text-slate-900">Xem trước mã VietQR</h3>
+                  <img v-if="settingsForm.bank_bin && settingsForm.bank_account_no" :src="buildPreviewSettingsQr()" alt="VietQR Preview" class="w-56 mx-auto rounded-lg border border-slate-100" />
+                  <p class="text-xs text-slate-500">Thử nghiệm chuyển 100.000 đ</p>
+                </div>
+              </form>
+
+              <!-- Sub-tab: Danh sách sân -->
+              <div v-if="settingsTab === 'courts'" class="bg-white border border-slate-200 rounded-xl overflow-hidden">
+                <div class="px-4 py-3 border-b border-slate-200 flex items-center justify-between">
+                  <span class="text-sm font-semibold text-slate-900">Danh sách sân</span>
+                  <button type="button" @click="openCourtModal()" class="h-8 px-3 rounded-lg bg-green-600 text-white text-xs font-semibold cursor-pointer">+ Thêm sân</button>
+                </div>
+                <div class="overflow-x-auto">
+                  <table class="w-full text-left text-sm">
+                    <thead class="bg-slate-50 text-xs text-slate-500 border-b border-slate-200">
+                      <tr>
+                        <th class="px-4 py-2.5">Thứ tự</th>
+                        <th class="px-4 py-2.5">Tên sân</th>
+                        <th class="px-4 py-2.5">Bộ môn</th>
+                        <th class="px-4 py-2.5">Ghi chú</th>
+                        <th class="px-4 py-2.5">Trạng thái</th>
+                        <th class="px-4 py-2.5 text-right">Sửa</th>
+                      </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100">
+                      <tr v-for="ct in courtsList" :key="ct.court_id">
+                        <td class="px-4 py-2.5 font-mono-num">{{ ct.sort_order }}</td>
+                        <td class="px-4 py-2.5 font-medium text-slate-900">{{ ct.court_name }}</td>
+                        <td class="px-4 py-2.5 text-xs">{{ ct.sport_type === 'PICKLEBALL' ? 'Pickleball' : 'Cầu lông' }}</td>
+                        <td class="px-4 py-2.5 text-xs text-slate-500">{{ ct.note }}</td>
+                        <td class="px-4 py-2.5 text-xs font-medium" :class="ct.is_active ? 'text-green-700' : 'text-slate-400'">{{ ct.is_active ? 'Đang mở' : 'Tạm ngưng' }}</td>
+                        <td class="px-4 py-2.5 text-right">
+                          <button type="button" @click="openCourtModal(ct)" class="text-xs font-semibold text-green-700 hover:underline cursor-pointer">Sửa</button>
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              <!-- Sub-tab: Bảng giá + Dải màu 24h -->
+              <div v-if="settingsTab === 'pricing'" class="space-y-4">
+                <div class="bg-white border border-slate-200 rounded-xl p-4 space-y-4">
+                  <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h3 class="font-display font-semibold text-sm text-slate-900">Dải màu xem trước 24 giờ</h3>
+                    <button type="button" @click="openPricingModal()" class="h-8 px-3 rounded-lg bg-green-600 text-white text-xs font-semibold cursor-pointer">+ Thêm khung giá</button>
+                  </div>
+                  <div v-for="sp in ['BADMINTON', 'PICKLEBALL']" :key="sp" class="space-y-2">
+                    <div class="text-xs font-semibold text-slate-700">{{ sp === 'BADMINTON' ? 'Cầu lông' : 'Pickleball' }}</div>
+                    <div v-for="dt in ['WEEKDAY', 'WEEKEND']" :key="dt" class="flex items-center gap-3">
+                      <span class="w-20 text-[11px] text-slate-500 shrink-0">{{ dt === 'WEEKDAY' ? 'Ngày thường' : 'Cuối tuần' }}</span>
+                      <div class="flex-1 h-7 rounded-lg overflow-hidden border border-slate-200 relative bg-slate-100">
+                        <div
+                          v-for="r in getPricingBars(sp, dt)"
+                          :key="r.rule_id"
+                          :style="r.style"
+                          :title="r.title"
+                          class="absolute top-0 bottom-0 flex items-center justify-center text-[10px] font-mono-num text-slate-800 border-r border-white/60 overflow-hidden whitespace-nowrap"
+                        >{{ r.shortLabel }}</div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="bg-white border border-slate-200 rounded-xl overflow-hidden">
+                  <div class="overflow-x-auto">
+                    <table class="w-full text-left text-sm">
+                      <thead class="bg-slate-50 text-xs text-slate-500 border-b border-slate-200">
+                        <tr>
+                          <th class="px-4 py-2.5">Bộ môn</th>
+                          <th class="px-4 py-2.5">Loại ngày</th>
+                          <th class="px-4 py-2.5">Khung giờ</th>
+                          <th class="px-4 py-2.5 text-right">Giá / giờ</th>
+                          <th class="px-4 py-2.5">Cao điểm</th>
+                          <th class="px-4 py-2.5 text-right">Thao tác</th>
+                        </tr>
+                      </thead>
+                      <tbody class="divide-y divide-slate-100">
+                        <tr v-for="pr in pricingList" :key="pr.rule_id">
+                          <td class="px-4 py-2.5 text-xs">{{ pr.sport_type === 'PICKLEBALL' ? 'Pickleball' : 'Cầu lông' }}</td>
+                          <td class="px-4 py-2.5 text-xs">{{ pr.day_type === 'WEEKEND' ? 'Cuối tuần' : 'Ngày thường' }}</td>
+                          <td class="px-4 py-2.5 font-mono-num text-xs">{{ pr.start_time }} - {{ pr.end_time }}</td>
+                          <td class="px-4 py-2.5 font-mono-num text-right font-semibold">{{ formatVnd(pr.price_per_hour) }}</td>
+                          <td class="px-4 py-2.5 text-xs">{{ pr.is_peak ? 'Có' : 'Không' }}</td>
+                          <td class="px-4 py-2.5 text-right space-x-2">
+                            <button type="button" @click="openPricingModal(pr)" class="text-xs font-semibold text-green-700 hover:underline cursor-pointer">Sửa</button>
+                            <button type="button" @click="deletePricing(pr.rule_id)" class="text-xs text-red-600 hover:underline cursor-pointer">Xóa</button>
+                          </td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Sub-tab: Người dùng -->
+              <div v-if="settingsTab === 'users'" class="bg-white border border-slate-200 rounded-xl overflow-hidden">
+                <div class="px-4 py-3 border-b border-slate-200 flex items-center justify-between">
+                  <span class="text-sm font-semibold text-slate-900">Tài khoản nhân viên &amp; Chủ sân</span>
+                  <button type="button" @click="openUserModal()" class="h-8 px-3 rounded-lg bg-green-600 text-white text-xs font-semibold cursor-pointer">+ Thêm nhân viên</button>
+                </div>
+                <div class="overflow-x-auto">
+                  <table class="w-full text-left text-sm">
+                    <thead class="bg-slate-50 text-xs text-slate-500 border-b border-slate-200">
+                      <tr>
+                        <th class="px-4 py-2.5">Họ tên</th>
+                        <th class="px-4 py-2.5">Tài khoản</th>
+                        <th class="px-4 py-2.5">Vai trò</th>
+                        <th class="px-4 py-2.5">Được đăng nhập</th>
+                        <th class="px-4 py-2.5 text-right">Thao tác</th>
+                      </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100">
+                      <tr v-for="u in usersList" :key="u.user_id">
+                        <td class="px-4 py-2.5 font-medium text-slate-900">{{ u.full_name }}</td>
+                        <td class="px-4 py-2.5 font-mono-num text-xs text-slate-600">{{ u.username }}</td>
+                        <td class="px-4 py-2.5 text-xs">{{ u.role === 'OWNER' ? 'Chủ sân' : 'Nhân viên' }}</td>
+                        <td class="px-4 py-2.5">
+                          <label class="inline-flex items-center gap-2 text-xs cursor-pointer">
+                            <input type="checkbox" :checked="u.is_active" @change="toggleUserActive(u)" class="rounded accent-green-600" />
+                            <span :class="u.is_active ? 'text-green-700' : 'text-red-600'">{{ u.is_active ? 'Cho phép' : 'Đã khóa' }}</span>
+                          </label>
+                        </td>
+                        <td class="px-4 py-2.5 text-right space-x-2">
+                          <button type="button" @click="openResetPwdModal(u)" class="text-xs font-semibold text-slate-700 hover:underline cursor-pointer">Đặt lại MK</button>
+                          <button type="button" @click="openUserModal(u)" class="text-xs font-semibold text-green-700 hover:underline cursor-pointer">Sửa</button>
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </section>
+
+            <!-- ============ VIEW 9: HƯỚNG DẪN ============ -->
+            <section v-show="currentView === 'guide'" class="space-y-5 max-w-4xl">
+              <div>
+                <h2 class="font-display text-xl font-bold text-slate-900">{{ t('navGuide') }}</h2>
+                <p class="text-xs text-slate-500 mt-0.5">9 bước vận hành hàng ngày và giải đáp nhanh</p>
+              </div>
+              <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div v-for="(step, i) in guideSteps" :key="i" class="bg-white border border-slate-200 rounded-xl p-4">
+                  <div class="font-mono-num text-xs font-bold text-green-700 mb-1">Bước {{ i + 1 }}</div>
+                  <h3 class="font-display font-semibold text-sm text-slate-900">{{ step.title }}</h3>
+                  <p class="mt-1 text-xs text-slate-600 leading-relaxed">{{ step.desc }}</p>
+                </div>
+              </div>
+              <div class="bg-white border border-slate-200 rounded-xl p-5 space-y-3">
+                <h3 class="font-display font-bold text-sm text-slate-900">Câu hỏi thường gặp</h3>
+                <div v-for="(faq, fi) in guideFaqs" :key="fi" class="border-t border-slate-100 pt-3 first:border-t-0 first:pt-0">
+                  <div class="text-xs font-semibold text-slate-900">{{ faq.q }}</div>
+                  <div class="text-xs text-slate-600 mt-1 leading-relaxed">{{ faq.a }}</div>
+                </div>
+              </div>
+            </section>
+          </main>
+        </div>
+
+        <!-- MOBILE BOTTOM NAVIGATION (< 768px) -->
+        <nav class="md:hidden fixed bottom-0 inset-x-0 h-16 bg-white border-t border-slate-200 z-30 flex items-stretch justify-around mobile-bottom-nav no-print">
+          <button type="button" @click="navigateTo('map')" :class="['flex-1 flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium mobile-tap cursor-pointer', currentView === 'map' ? 'text-green-700' : 'text-slate-500']">
+            <app-icon name="layout-grid" class="w-5 h-5"></app-icon><span>Sân</span>
+          </button>
+          <button type="button" @click="navigateTo('schedule')" :class="['flex-1 flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium mobile-tap cursor-pointer', currentView === 'schedule' ? 'text-green-700' : 'text-slate-500']">
+            <app-icon name="calendar" class="w-5 h-5"></app-icon><span>Lịch đặt</span>
+          </button>
+          <button type="button" @click="navigateTo('matchmaking')" :class="['flex-1 flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium mobile-tap cursor-pointer', currentView === 'matchmaking' ? 'text-green-700' : 'text-slate-500']">
+            <app-icon name="users" class="w-5 h-5"></app-icon><span>Ghép kèo</span>
+          </button>
+          <button type="button" @click="navigateTo('pos')" :class="['flex-1 flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium mobile-tap cursor-pointer', currentView === 'pos' ? 'text-green-700' : 'text-slate-500']">
+            <app-icon name="coffee" class="w-5 h-5"></app-icon><span>Nước/Đồ</span>
+          </button>
+          <button type="button" @click="showMobileMore = true" class="flex-1 flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium text-slate-500 mobile-tap cursor-pointer">
+            <app-icon name="menu" class="w-5 h-5"></app-icon><span>Khác</span>
+          </button>
+        </nav>
+
+        <!-- MOBILE "KHÁC" BOTTOM SHEET -->
+        <div v-if="showMobileMore" class="md:hidden fixed inset-0 z-50 bg-black/40 flex items-end" @click.self="showMobileMore = false">
+          <div class="w-full bg-white rounded-t-2xl p-4 space-y-2 max-h-[80vh] overflow-y-auto">
+            <div class="flex items-center justify-between pb-2 border-b border-slate-100">
+              <span class="font-display font-bold text-sm">{{ user.full_name }}</span>
+              <button type="button" @click="showMobileMore = false" class="text-xs text-slate-500 cursor-pointer">Đóng</button>
+            </div>
+            <button type="button" @click="navigateTo('customers'); showMobileMore = false" class="w-full h-11 px-3 rounded-lg hover:bg-slate-50 text-left text-sm font-medium flex items-center gap-3 cursor-pointer"><app-icon name="user-check" class="w-4 h-4"></app-icon>Khách hàng</button>
+            <button v-if="user.role === 'OWNER'" type="button" @click="navigateTo('finance'); showMobileMore = false" class="w-full h-11 px-3 rounded-lg hover:bg-slate-50 text-left text-sm font-medium flex items-center gap-3 cursor-pointer"><app-icon name="wallet" class="w-4 h-4"></app-icon>Thu chi</button>
+            <button v-if="user.role === 'OWNER'" type="button" @click="navigateTo('reports'); showMobileMore = false" class="w-full h-11 px-3 rounded-lg hover:bg-slate-50 text-left text-sm font-medium flex items-center gap-3 cursor-pointer"><app-icon name="bar-chart-3" class="w-4 h-4"></app-icon>Báo cáo</button>
+            <button v-if="user.role === 'OWNER'" type="button" @click="navigateTo('settings'); showMobileMore = false" class="w-full h-11 px-3 rounded-lg hover:bg-slate-50 text-left text-sm font-medium flex items-center gap-3 cursor-pointer"><app-icon name="settings" class="w-4 h-4"></app-icon>Cài đặt</button>
+            <button type="button" @click="navigateTo('guide'); showMobileMore = false" class="w-full h-11 px-3 rounded-lg hover:bg-slate-50 text-left text-sm font-medium flex items-center gap-3 cursor-pointer"><app-icon name="help-circle" class="w-4 h-4"></app-icon>Hướng dẫn</button>
+            <button v-if="user.role === 'OWNER'" type="button" @click="toggleLang" class="w-full h-11 px-3 rounded-lg hover:bg-slate-50 text-left text-sm font-medium flex items-center gap-3 cursor-pointer">
+              <app-icon name="globe" class="w-4 h-4"></app-icon>Ngôn ngữ: {{ lang === 'vi' ? 'Tiếng Việt' : 'English' }}
+            </button>
+            <button type="button" @click="logout" class="w-full h-11 px-3 rounded-lg text-red-600 hover:bg-red-50 text-left text-sm font-medium flex items-center gap-3 cursor-pointer"><app-icon name="log-out" class="w-4 h-4"></app-icon>Đăng xuất</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ============ MODAL: ĐẶT SÂN MỚI ============ -->
+      <div v-if="bookingModal.open" class="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-3 sm:p-4" @click.self="bookingModal.open = false">
+        <div class="w-full max-w-2xl bg-white rounded-xl border border-slate-200 max-h-[92vh] overflow-y-auto">
+          <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between sticky top-0 bg-white z-10">
+            <h3 class="font-display font-bold text-base text-slate-900">Đặt sân mới</h3>
+            <button type="button" @click="bookingModal.open = false" class="text-slate-400 hover:text-slate-700 cursor-pointer"><app-icon name="x" class="w-5 h-5"></app-icon></button>
+          </div>
+          <form @submit.prevent="submitCreateBooking" class="p-5 space-y-4">
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div>
+                <label class="block text-xs font-medium text-slate-600 mb-1">Ngày chơi</label>
+                <input v-model="bookingModal.form.play_date" @change="refreshModalAvailability" type="date" required class="w-full h-10 px-3 text-sm border border-slate-300 rounded-lg font-mono-num" />
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-slate-600 mb-1">Giờ bắt đầu</label>
+                <input v-model="bookingModal.form.start_time" @change="refreshModalAvailability" type="time" required class="w-full h-10 px-3 text-sm border border-slate-300 rounded-lg font-mono-num" />
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-slate-600 mb-1">Giờ kết thúc</label>
+                <input v-model="bookingModal.form.end_time" @change="refreshModalAvailability" type="time" required class="w-full h-10 px-3 text-sm border border-slate-300 rounded-lg font-mono-num" />
+              </div>
+            </div>
+
+            <!-- Chọn nhanh thời lượng -->
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="text-xs text-slate-500">Thời lượng nhanh:</span>
+              <button
+                v-for="dur in [1, 1.5, 2, 3]"
+                :key="dur"
+                type="button"
+                @click="applyQuickDuration(dur)"
+                class="h-8 px-3 rounded-lg border border-slate-200 hover:border-green-600 hover:bg-green-50 text-xs font-mono-num font-semibold cursor-pointer"
+              >{{ dur }}h</button>
+            </div>
+
+            <!-- Chọn sân với trạng thái trực tiếp -->
+            <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1.5">Chọn sân (trạng thái theo khung giờ đang chọn)</label>
+              <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                <button
+                  v-for="av in bookingModal.availability"
+                  :key="av.court_id"
+                  type="button"
+                  :disabled="!av.available"
+                  @click="bookingModal.form.court_id = av.court_id; refreshModalFee()"
+                  :class="[
+                    'p-2.5 rounded-lg border text-left transition-colors',
+                    !av.available ? 'bg-red-50 border-red-200 opacity-75 cursor-not-allowed' :
+                    (bookingModal.form.court_id === av.court_id ? 'bg-green-50 border-green-600 ring-1 ring-green-600 cursor-pointer' : 'bg-white border-slate-200 hover:border-green-400 cursor-pointer')
+                  ]"
+                >
+                  <div class="text-xs font-semibold text-slate-900">{{ av.court_name }}</div>
+                  <div class="text-[11px] mt-0.5 font-medium" :class="av.available ? 'text-green-700' : 'text-red-600'">
+                    {{ av.conflict_text }}
+                  </div>
+                  <div v-if="av.available && av.estimated_fee > 0" class="text-[11px] font-mono-num text-slate-500 mt-0.5">
+                    {{ formatVnd(av.estimated_fee) }}
+                  </div>
+                </button>
+              </div>
+            </div>
+
+            <!-- Thông tin khách + gợi ý khách cũ -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 relative">
+              <div>
+                <label class="block text-xs font-medium text-slate-600 mb-1">Số điện thoại (tự tìm / thêm mới)</label>
+                <input v-model.trim="bookingModal.form.customer_phone" @input="searchBookingCustomer" type="tel" placeholder="09xxxxxxxx" class="w-full h-10 px-3 text-sm border border-slate-300 rounded-lg font-mono-num" />
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-slate-600 mb-1">Tên khách hàng *</label>
+                <input v-model.trim="bookingModal.form.customer_name" @input="searchBookingCustomer" type="text" required placeholder="Nhập tên khách" class="w-full h-10 px-3 text-sm border border-slate-300 rounded-lg" />
+              </div>
+              <div v-if="bookingModal.suggestions.length > 0" class="sm:col-span-2 bg-white border border-slate-200 rounded-lg divide-y divide-slate-100 max-h-36 overflow-y-auto shadow-sm">
+                <button
+                  v-for="sg in bookingModal.suggestions"
+                  :key="sg.customer_id"
+                  type="button"
+                  @click="pickCustomerSuggestion(sg)"
+                  class="w-full px-3 py-2 text-left text-xs hover:bg-green-50 flex items-center justify-between cursor-pointer"
+                >
+                  <span class="font-medium text-slate-800">{{ sg.customer_name }}</span>
+                  <span class="font-mono-num text-slate-500">{{ sg.phone }}</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Tiền sân, cọc, giảm giá, giá riêng -->
+            <div class="bg-slate-50 border border-slate-200 rounded-lg p-3 space-y-2 text-xs">
+              <div class="flex items-center justify-between font-semibold text-sm">
+                <span>Tiền sân tạm tính</span>
+                <span class="font-mono-num text-green-700">{{ formatVnd(bookingModal.previewFee) }}</span>
+              </div>
+              <div v-for="sl in bookingModal.feeBreakdown" :key="sl.label" class="flex items-center justify-between text-slate-500 font-mono-num">
+                <span>Khung {{ sl.label }} ({{ sl.hours }}h × {{ formatVnd(sl.rate) }})</span>
+                <span>{{ formatVnd(sl.subtotal) }}</span>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div>
+                <label class="block text-xs font-medium text-slate-600 mb-1">Tiền cọc</label>
+                <input v-model.number="bookingModal.form.deposit_amount" type="number" min="0" step="1000" class="w-full h-10 px-3 text-sm border border-slate-300 rounded-lg font-mono-num" />
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-slate-600 mb-1">Giảm giá (đ)</label>
+                <input v-model.number="bookingModal.form.discount_amount" type="number" min="0" step="1000" class="w-full h-10 px-3 text-sm border border-slate-300 rounded-lg font-mono-num" />
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-slate-600 mb-1">Giá riêng (ghi đè)</label>
+                <input v-model="bookingModal.form.custom_price" @input="refreshModalFee" type="number" min="0" step="1000" placeholder="Tùy chọn" class="w-full h-10 px-3 text-sm border border-slate-300 rounded-lg font-mono-num" />
+              </div>
+            </div>
+
+            <div v-if="bookingModal.form.deposit_amount > 0" class="flex flex-wrap items-center gap-3">
+              <span class="text-xs font-medium text-slate-600">Hình thức cọc:</span>
+              <label class="inline-flex items-center gap-1.5 text-xs cursor-pointer"><input type="radio" v-model="bookingModal.form.deposit_method" value="CASH" class="accent-green-600" />Tiền mặt</label>
+              <label class="inline-flex items-center gap-1.5 text-xs cursor-pointer"><input type="radio" v-model="bookingModal.form.deposit_method" value="TRANSFER" class="accent-green-600" />Chuyển khoản</label>
+            </div>
+
+            <div v-if="bookingModal.form.deposit_amount > 0 && bookingModal.form.deposit_method === 'TRANSFER'" class="text-center p-2 bg-white border border-slate-200 rounded-lg">
+              <img :src="buildQrUrl(bookingModal.form.deposit_amount, 'Coc ' + (bookingModal.form.customer_name || 'dat san'))" alt="VietQR Cọc" class="w-40 mx-auto" />
+            </div>
+
+            <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1">Ghi chú</label>
+              <input v-model.trim="bookingModal.form.note" type="text" placeholder="Ghi chú đơn đặt sân" class="w-full h-10 px-3 text-sm border border-slate-300 rounded-lg" />
+            </div>
+
+            <label class="inline-flex items-center gap-2 text-sm font-medium text-slate-800 cursor-pointer">
+              <input type="checkbox" v-model="bookingModal.form.check_in_now" class="w-4 h-4 accent-green-600 rounded" />
+              <span>Khách tới chơi luôn (Nhận sân ngay)</span>
+            </label>
+
+            <div class="flex items-center justify-end gap-2 pt-3 border-t border-slate-100">
+              <button type="button" @click="bookingModal.open = false" class="h-10 px-4 rounded-lg border border-slate-200 text-sm font-medium text-slate-700 cursor-pointer">Hủy</button>
+              <button type="submit" class="h-10 px-5 rounded-lg bg-green-600 hover:bg-green-700 text-white text-sm font-semibold cursor-pointer">Lưu đặt sân</button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <!-- ============ DRAWER/MODAL: CHI TIẾT SÂN & THU TIỀN ============ -->
+      <div v-if="detailModal.open && detailModal.data" class="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-3 sm:p-4" @click.self="detailModal.open = false">
+        <div class="w-full max-w-3xl bg-white rounded-xl border border-slate-200 max-h-[92vh] overflow-y-auto">
+          <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between sticky top-0 bg-white z-10">
+            <div>
+              <h3 class="font-display font-bold text-base text-slate-900">{{ detailModal.data.court_name }} · {{ detailModal.data.booking.customer_name }}</h3>
+              <p class="text-xs text-slate-500 font-mono-num mt-0.5">
+                {{ detailModal.data.booking.play_date }} · {{ detailModal.data.booking.start_time }} - {{ detailModal.data.booking.end_time }}
+                <span aria-hidden="true">·</span>
+                {{ detailModal.data.booking.customer_phone || 'Không SĐT' }}
+              </p>
+            </div>
+            <button type="button" @click="detailModal.open = false" class="text-slate-400 hover:text-slate-700 cursor-pointer"><app-icon name="x" class="w-5 h-5"></app-icon></button>
+          </div>
+
+          <div class="p-5 space-y-5">
+            <!-- Thanh nút hành động nhanh -->
+            <div class="flex flex-wrap gap-2">
+              <button
+                v-if="detailModal.data.booking.status === 'BOOKED'"
+                type="button"
+                @click="checkIn(detailModal.data.booking.booking_id, true)"
+                class="h-9 px-3 rounded-lg bg-green-600 hover:bg-green-700 text-white text-xs font-semibold cursor-pointer"
+              >Nhận sân</button>
+              <button
+                v-if="detailModal.data.booking.status !== 'CANCELLED'"
+                type="button"
+                @click="extend30(detailModal.data.booking.booking_id)"
+                class="h-9 px-3 rounded-lg border border-green-600 text-green-700 hover:bg-green-50 text-xs font-semibold cursor-pointer"
+              >+ Thêm 30 phút</button>
+              <button
+                type="button"
+                @click="detailModal.tab = 'items'"
+                :class="['h-9 px-3 rounded-lg border text-xs font-semibold cursor-pointer', detailModal.tab === 'items' ? 'bg-slate-900 text-white border-slate-900' : 'border-slate-200 text-slate-700 hover:bg-slate-50']"
+              >Nước / Thuê đồ</button>
+              <button
+                type="button"
+                @click="detailModal.tab = 'checkout'"
+                :class="['h-9 px-3 rounded-lg border text-xs font-semibold cursor-pointer', detailModal.tab === 'checkout' ? 'bg-slate-900 text-white border-slate-900' : 'border-slate-200 text-slate-700 hover:bg-slate-50']"
+              >Thu tiền</button>
+              <button type="button" @click="copyBookingZalo(detailModal.data)" class="h-9 px-3 rounded-lg border border-slate-200 text-xs font-medium hover:bg-slate-50 cursor-pointer">Chép tin nhắn</button>
+              <button type="button" @click="printReceipt(detailModal.data)" class="h-9 px-3 rounded-lg border border-slate-200 text-xs font-medium hover:bg-slate-50 cursor-pointer">In hóa đơn</button>
+              <button
+                v-if="detailModal.data.booking.status !== 'COMPLETED' && detailModal.data.booking.status !== 'CANCELLED'"
+                type="button"
+                @click="confirmCancelBooking(detailModal.data.booking)"
+                class="h-9 px-3 rounded-lg border border-red-200 text-red-600 hover:bg-red-50 text-xs font-medium ml-auto cursor-pointer"
+              >Hủy lượt này</button>
+            </div>
+
+            <!-- Tab Gọi nước / thuê đồ -->
+            <div v-if="detailModal.tab === 'items'" class="space-y-4">
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                <button
+                  v-for="item in activeInventory"
+                  :key="item.item_id"
+                  type="button"
+                  @click="bumpDetailItemQty(item.item_id)"
+                  :class="[
+                    'p-2.5 rounded-lg border text-left transition-colors cursor-pointer relative',
+                    detailModal.addItems[item.item_id] ? 'bg-green-50 border-green-600' : 'bg-white border-slate-200 hover:border-green-400'
+                  ]"
+                >
+                  <div class="text-xs font-semibold text-slate-900 line-clamp-2">{{ item.item_name }}</div>
+                  <div class="mt-1.5 flex items-center justify-between text-[11px] font-mono-num">
+                    <span class="text-green-700 font-semibold">{{ formatVnd(item.sell_price) }}</span>
+                    <span v-if="detailModal.addItems[item.item_id]" class="font-bold text-green-800">×{{ detailModal.addItems[item.item_id] }}</span>
+                  </div>
+                </button>
+              </div>
+              <div class="flex items-center justify-between pt-2 border-t border-slate-100">
+                <button type="button" @click="detailModal.addItems = {}" class="text-xs text-slate-500 hover:underline cursor-pointer">Đặt lại lựa chọn</button>
+                <button type="button" @click="saveDetailItems" class="h-9 px-4 rounded-lg bg-green-600 hover:bg-green-700 text-white text-xs font-semibold cursor-pointer">Lưu món vào hóa đơn sân</button>
+              </div>
+            </div>
+
+            <!-- Tab Thu tiền & Bảng kê -->
+            <div v-if="detailModal.tab === 'checkout'" class="grid grid-cols-1 md:grid-cols-2 gap-5">
+              <!-- Bảng kê hóa đơn -->
+              <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-2.5 text-xs">
+                <h4 class="font-display font-semibold text-sm text-slate-900">Bảng kê thanh toán</h4>
+                <div class="flex justify-between"><span>Tiền sân ({{ detailModal.data.booking.duration_hours }}h)</span><span class="font-mono-num">{{ formatVnd(detailModal.data.booking.court_fee) }}</span></div>
+                <div v-for="oi in detailModal.data.items" :key="oi.order_item_id" class="flex justify-between text-slate-600">
+                  <span>{{ oi.qty }}× {{ oi.item_name }}</span>
+                  <span class="font-mono-num">{{ formatVnd(oi.subtotal) }}</span>
+                </div>
+                <div v-if="detailModal.data.booking.discount_amount > 0" class="flex justify-between text-green-700">
+                  <span>Giảm giá</span><span class="font-mono-num">-{{ formatVnd(detailModal.data.booking.discount_amount) }}</span>
+                </div>
+                <div v-if="detailModal.data.booking.paid_amount > 0" class="flex justify-between text-green-700">
+                  <span>Đã thanh toán / Cọc</span><span class="font-mono-num">-{{ formatVnd(detailModal.data.booking.paid_amount) }}</span>
+                </div>
+                <div class="pt-2 border-t border-slate-200 flex justify-between text-base font-bold text-slate-900">
+                  <span>Tổng cần thu</span>
+                  <span class="font-mono-num text-red-600">{{ formatVnd(detailModal.data.remaining_amount) }}</span>
+                </div>
+
+                <!-- Chia tiền cho N người -->
+                <div class="pt-3 border-t border-slate-200 flex items-center justify-between gap-2">
+                  <span>Chia cho</span>
+                  <input v-model.number="detailModal.splitCount" type="number" min="1" max="50" class="w-16 h-8 px-2 text-center border border-slate-300 rounded font-mono-num bg-white" />
+                  <span>người =</span>
+                  <strong class="font-mono-num text-green-700">{{ formatVnd(Math.ceil((detailModal.data.remaining_amount || detailModal.data.total_due) / Math.max(1, detailModal.splitCount))) }}</strong>
+                </div>
+              </div>
+
+              <!-- Form thu tiền -->
+              <div class="space-y-3">
+                <div>
+                  <label class="block text-xs font-medium text-slate-600 mb-1">Số tiền thực thu (để nhỏ hơn nếu ghi nợ)</label>
+                  <input v-model.number="detailModal.payAmount" type="number" min="0" step="1000" class="w-full h-10 px-3 text-sm border border-slate-300 rounded-lg font-mono-num" />
+                </div>
+
+                <div class="grid grid-cols-2 gap-2">
+                  <button type="button" @click="detailModal.method = 'CASH'" :class="['h-9 rounded-lg border text-xs font-semibold cursor-pointer', detailModal.method === 'CASH' ? 'bg-green-50 border-green-600 text-green-700' : 'border-slate-200 text-slate-600']">Tiền mặt</button>
+                  <button type="button" @click="detailModal.method = 'TRANSFER'" :class="['h-9 rounded-lg border text-xs font-semibold cursor-pointer', detailModal.method === 'TRANSFER' ? 'bg-green-50 border-green-600 text-green-700' : 'border-slate-200 text-slate-600']">Chuyển khoản</button>
+                </div>
+
+                <!-- Tiền mặt: tính tiền thối -->
+                <div v-if="detailModal.method === 'CASH'" class="p-3 bg-slate-50 border border-slate-200 rounded-lg space-y-2 text-xs">
+                  <div class="flex items-center justify-between gap-2">
+                    <span>Khách đưa</span>
+                    <input v-model.number="detailModal.cashGiven" type="number" min="0" step="1000" class="w-32 h-8 px-2 text-right border border-slate-300 rounded font-mono-num bg-white" />
+                  </div>
+                  <div class="flex items-center justify-between font-semibold">
+                    <span>Tiền thối lại</span>
+                    <span class="font-mono-num text-green-700 text-sm">{{ formatVnd(Math.max(0, (detailModal.cashGiven || 0) - (detailModal.payAmount || 0))) }}</span>
+                  </div>
+                </div>
+
+                <!-- Chuyển khoản: VietQR động -->
+                <div v-if="detailModal.method === 'TRANSFER' && detailModal.payAmount > 0" class="p-3 bg-white border border-slate-200 rounded-lg text-center">
+                  <img :src="buildQrUrl(detailModal.payAmount, detailModal.data.court_name + ' ' + detailModal.data.booking.customer_name)" alt="VietQR" class="w-44 mx-auto" />
+                </div>
+
+                <label class="inline-flex items-center gap-2 text-xs font-medium text-slate-700 cursor-pointer">
+                  <input type="checkbox" v-model="detailModal.completeCourt" class="accent-green-600" />
+                  <span>Kết thúc &amp; trả sân</span>
+                </label>
+
+                <button
+                  type="button"
+                  @click="submitCheckout"
+                  class="w-full h-10 rounded-lg bg-green-600 hover:bg-green-700 text-white text-sm font-semibold cursor-pointer"
+                >Đã nhận tiền</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ============ MODAL: TẠO KÈO GHÉP ============ -->
+      <div v-if="matchModal.open" class="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4" @click.self="matchModal.open = false">
+        <div class="w-full max-w-md bg-white rounded-xl border border-slate-200 p-5">
+          <h3 class="font-display font-bold text-base mb-4">Tạo kèo ghép người chơi</h3>
+          <form @submit.prevent="submitCreateMatch" class="space-y-3">
+            <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1">Sân</label>
+              <select v-model="matchModal.form.court_id" required class="w-full h-10 px-3 text-sm border border-slate-300 rounded-lg">
+                <option v-for="ct in activeCourts" :key="ct.court_id" :value="ct.court_id">{{ ct.court_name }}</option>
+              </select>
+            </div>
+            <div class="grid grid-cols-3 gap-2">
+              <input v-model="matchModal.form.play_date" type="date" required class="h-10 px-2 text-xs border border-slate-300 rounded-lg font-mono-num" />
+              <input v-model="matchModal.form.start_time" type="time" required class="h-10 px-2 text-xs border border-slate-300 rounded-lg font-mono-num" />
+              <input v-model="matchModal.form.end_time" type="time" required class="h-10 px-2 text-xs border border-slate-300 rounded-lg font-mono-num" />
+            </div>
+            <div class="grid grid-cols-3 gap-2">
+              <div>
+                <label class="block text-[11px] text-slate-500 mb-1">Trình độ</label>
+                <input v-model.trim="matchModal.form.skill_level" type="text" placeholder="TB - Khá" class="w-full h-10 px-2.5 text-xs border border-slate-300 rounded-lg" />
+              </div>
+              <div>
+                <label class="block text-[11px] text-slate-500 mb-1">Tổng slot</label>
+                <input v-model.number="matchModal.form.needed_players" type="number" min="2" max="20" class="w-full h-10 px-2.5 text-xs border border-slate-300 rounded-lg font-mono-num" />
+              </div>
+              <div>
+                <label class="block text-[11px] text-slate-500 mb-1">Tiền/người (0=tự chia)</label>
+                <input v-model.number="matchModal.form.fee_per_player" type="number" min="0" step="1000" class="w-full h-10 px-2.5 text-xs border border-slate-300 rounded-lg font-mono-num" />
+              </div>
+            </div>
+            <div class="flex justify-end gap-2 pt-3">
+              <button type="button" @click="matchModal.open = false" class="h-9 px-4 rounded-lg border border-slate-200 text-xs font-medium cursor-pointer">Hủy</button>
+              <button type="submit" class="h-9 px-4 rounded-lg bg-green-600 text-white text-xs font-semibold cursor-pointer">Tạo kèo</button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <!-- ============ MODAL: THÊM NGƯỜI CHƠI VÀO KÈO ============ -->
+      <div v-if="participantModal.open" class="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4" @click.self="participantModal.open = false">
+        <div class="w-full max-w-sm bg-white rounded-xl border border-slate-200 p-5">
+          <h3 class="font-display font-bold text-base mb-3">Thêm người chơi</h3>
+          <form @submit.prevent="submitAddParticipant" class="space-y-3">
+            <input v-model.trim="participantModal.name" type="text" required placeholder="Tên người chơi" class="w-full h-10 px-3 text-sm border border-slate-300 rounded-lg" />
+            <input v-model.trim="participantModal.phone" type="tel" placeholder="Số điện thoại" class="w-full h-10 px-3 text-sm border border-slate-300 rounded-lg font-mono-num" />
+            <div class="flex justify-end gap-2 pt-2">
+              <button type="button" @click="participantModal.open = false" class="h-9 px-4 rounded-lg border border-slate-200 text-xs cursor-pointer">Hủy</button>
+              <button type="submit" class="h-9 px-4 rounded-lg bg-green-600 text-white text-xs font-semibold cursor-pointer">Thêm</button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <!-- ============ MODAL: CHI TIẾT KÈO ============ -->
+      <div v-if="selectedMatch" class="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4" @click.self="selectedMatch = null">
+        <div class="w-full max-w-md bg-white rounded-xl border border-slate-200 p-5 space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="font-display font-bold text-base">{{ selectedMatch.court_name }} · {{ selectedMatch.play_date }}</h3>
+            <button type="button" @click="selectedMatch = null" class="text-slate-400 cursor-pointer"><app-icon name="x" class="w-5 h-5"></app-icon></button>
+          </div>
+          <div class="text-xs text-slate-600 font-mono-num">{{ selectedMatch.start_time }} - {{ selectedMatch.end_time }} · {{ selectedMatch.skill_level }} · {{ formatVnd(selectedMatch.fee_per_player) }}/người</div>
+          <div class="divide-y divide-slate-100 max-h-60 overflow-y-auto">
+            <div v-for="p in selectedMatch.participants" :key="p.id" class="py-2 flex items-center justify-between text-xs">
+              <span>{{ p.name }} ({{ p.phone || '—' }})</span>
+              <span class="flex items-center gap-2">
+                <span :class="p.paid ? 'text-green-700 font-semibold' : 'text-slate-400'">{{ p.paid ? 'Đã trả' : 'Chưa trả' }}</span>
+                <button v-if="!p.paid || user.role === 'OWNER'" type="button" @click="removeMatchPlayer(selectedMatch.match_id, p.id)" class="text-red-600 cursor-pointer">Xóa</button>
+              </span>
+            </div>
+          </div>
+          <div class="flex justify-between pt-2 border-t border-slate-100">
+            <button v-if="selectedMatch.status !== 'CLOSED'" type="button" @click="closeMatch(selectedMatch.match_id)" class="h-9 px-3 rounded-lg border border-red-200 text-red-600 text-xs font-medium cursor-pointer">Đóng kèo</button>
+            <button type="button" @click="copyMatchZalo(selectedMatch)" class="h-9 px-4 rounded-lg bg-green-600 text-white text-xs font-semibold cursor-pointer">Chép tin tuyển Zalo</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ============ MODAL: NHẬP KHO ============ -->
+      <div v-if="importModal.open" class="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4" @click.self="importModal.open = false">
+        <div class="w-full max-w-sm bg-white rounded-xl border border-slate-200 p-5">
+          <h3 class="font-display font-bold text-base mb-1">Nhập thêm hàng</h3>
+          <p class="text-xs text-slate-500 mb-4">{{ importModal.item_name }}</p>
+          <form @submit.prevent="submitImportStock" class="space-y-3">
+            <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1">Số lượng nhập</label>
+              <input v-model.number="importModal.qty" type="number" min="1" required class="w-full h-10 px-3 text-sm border border-slate-300 rounded-lg font-mono-num" />
+            </div>
+            <div v-if="user.role === 'OWNER'">
+              <label class="block text-xs font-medium text-slate-600 mb-1">Giá nhập / đơn vị (đ)</label>
+              <input v-model.number="importModal.unit_cost" type="number" min="0" class="w-full h-10 px-3 text-sm border border-slate-300 rounded-lg font-mono-num" />
+            </div>
+            <label class="inline-flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
+              <input type="checkbox" v-model="importModal.record_expense" class="accent-green-600" />
+              <span>Ghi luôn vào chi phí (Sổ Thu Chi)</span>
+            </label>
+            <div class="grid grid-cols-2 gap-2" v-if="importModal.record_expense">
+              <button type="button" @click="importModal.payment_method = 'CASH'" :class="['h-9 rounded-lg border text-xs font-semibold cursor-pointer', importModal.payment_method === 'CASH' ? 'bg-green-50 border-green-600 text-green-700' : 'border-slate-200']">Tiền mặt</button>
+              <button type="button" @click="importModal.payment_method = 'TRANSFER'" :class="['h-9 rounded-lg border text-xs font-semibold cursor-pointer', importModal.payment_method === 'TRANSFER' ? 'bg-green-50 border-green-600 text-green-700' : 'border-slate-200']">Chuyển khoản</button>
+            </div>
+            <div class="flex justify-end gap-2 pt-2">
+              <button type="button" @click="importModal.open = false" class="h-9 px-4 rounded-lg border border-slate-200 text-xs cursor-pointer">Hủy</button>
+              <button type="submit" class="h-9 px-4 rounded-lg bg-green-600 text-white text-xs font-semibold cursor-pointer">Lưu nhập kho</button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <!-- ============ MODAL: THÊM / SỬA MẶT HÀNG (OWNER) ============ -->
+      <div v-if="itemModal.open" class="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4" @click.self="itemModal.open = false">
+        <div class="w-full max-w-md bg-white rounded-xl border border-slate-200 p-5">
+          <h3 class="font-display font-bold text-base mb-4">{{ itemModal.form.item_id ? 'Sửa mặt hàng' : 'Thêm mặt hàng mới' }}</h3>
+          <form @submit.prevent="submitSaveInventoryItem" class="space-y-3">
+            <input v-model.trim="itemModal.form.item_name" type="text" required placeholder="Tên sản phẩm" class="w-full h-10 px-3 text-sm border border-slate-300 rounded-lg" />
+            <div class="grid grid-cols-2 gap-3">
+              <select v-model="itemModal.form.category" class="h-10 px-3 text-sm border border-slate-300 rounded-lg">
+                <option value="SALE">Bán (trừ kho)</option>
+                <option value="RENTAL">Cho thuê</option>
+              </select>
+              <input v-model.number="itemModal.form.min_stock_alert" type="number" min="0" placeholder="Định mức báo đỏ" class="h-10 px-3 text-sm border border-slate-300 rounded-lg font-mono-num" />
+              <input v-model.number="itemModal.form.sell_price" type="number" min="0" step="1000" placeholder="Giá bán" class="h-10 px-3 text-sm border border-slate-300 rounded-lg font-mono-num" />
+              <input v-model.number="itemModal.form.cost_price" type="number" min="0" placeholder="Giá vốn" class="h-10 px-3 text-sm border border-slate-300 rounded-lg font-mono-num" />
+              <input v-model.number="itemModal.form.stock_qty" type="number" min="0" placeholder="Tồn kho hiện tại" class="h-10 px-3 text-sm border border-slate-300 rounded-lg font-mono-num" />
+              <input v-model.trim="itemModal.form.image_url" type="url" placeholder="Link ảnh https:// (tùy chọn)" class="h-10 px-3 text-sm border border-slate-300 rounded-lg" />
+            </div>
+            <div class="flex justify-end gap-2 pt-2">
+              <button type="button" @click="itemModal.open = false" class="h-9 px-4 rounded-lg border border-slate-200 text-xs cursor-pointer">Hủy</button>
+              <button type="submit" class="h-9 px-4 rounded-lg bg-green-600 text-white text-xs font-semibold cursor-pointer">Lưu</button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <!-- ============ MODAL: CHI TIẾT KHÁCH HÀNG & THU NỢ FIFO ============ -->
+      <div v-if="customerModal.open && customerModal.data" class="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4" @click.self="customerModal.open = false">
+        <div class="w-full max-w-2xl bg-white rounded-xl border border-slate-200 max-h-[90vh] overflow-y-auto p-5 space-y-4">
+          <div class="flex items-start justify-between">
+            <div>
+              <h3 class="font-display font-bold text-base">{{ customerModal.data.customer.customer_name }}</h3>
+              <p class="text-xs text-slate-500 font-mono-num mt-0.5">{{ customerModal.data.customer.phone }} · {{ customerModal.data.customer.total_sessions }} buổi · Đã chi {{ formatVnd(customerModal.data.customer.total_spent) }}</p>
+            </div>
+            <button type="button" @click="customerModal.open = false" class="text-slate-400 cursor-pointer"><app-icon name="x" class="w-5 h-5"></app-icon></button>
+          </div>
+
+          <div v-if="customerModal.data.customer.total_debt > 0" class="p-4 bg-red-50 border border-red-200 rounded-xl space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-sm font-semibold text-red-800">Công nợ hiện tại (Gạch nợ FIFO buổi cũ nhất)</span>
+              <span class="font-mono-num text-lg font-bold text-red-600">{{ formatVnd(customerModal.data.customer.total_debt) }}</span>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              <input v-model.number="customerModal.payAmount" type="number" min="1000" step="1000" class="h-9 px-3 text-sm border border-red-200 rounded-lg font-mono-num bg-white" />
+              <select v-model="customerModal.payMethod" class="h-9 px-3 text-xs border border-red-200 rounded-lg bg-white">
+                <option value="CASH">Tiền mặt</option>
+                <option value="TRANSFER">Chuyển khoản</option>
+              </select>
+              <button type="button" @click="submitCollectDebt" class="h-9 rounded-lg bg-green-600 hover:bg-green-700 text-white text-xs font-semibold cursor-pointer">Đã nhận tiền</button>
+            </div>
+            <div v-if="customerModal.payMethod === 'TRANSFER' && customerModal.payAmount > 0" class="text-center">
+              <img :src="buildQrUrl(customerModal.payAmount, 'Tra no ' + customerModal.data.customer.customer_name)" alt="VietQR Trả nợ" class="w-36 mx-auto rounded" />
+            </div>
+          </div>
+
+          <div class="border border-slate-200 rounded-lg overflow-hidden">
+            <table class="w-full text-left text-xs">
+              <thead class="bg-slate-50 border-b border-slate-200 text-slate-500">
+                <tr>
+                  <th class="px-3 py-2">Ngày · Giờ</th>
+                  <th class="px-3 py-2">Sân</th>
+                  <th class="px-3 py-2 text-right">Đã trả</th>
+                  <th class="px-3 py-2 text-right">Còn nợ</th>
+                  <th class="px-3 py-2">Trạng thái</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100">
+                <tr v-for="h in customerModal.data.history" :key="h.booking_id">
+                  <td class="px-3 py-2 font-mono-num">{{ h.play_date }} · {{ h.start_time }}-{{ h.end_time }}</td>
+                  <td class="px-3 py-2">{{ h.court_name }}</td>
+                  <td class="px-3 py-2 font-mono-num text-right text-green-700">{{ formatVnd(h.paid_amount) }}</td>
+                  <td class="px-3 py-2 font-mono-num text-right" :class="h.debt_amount > 0 ? 'text-red-600 font-semibold' : 'text-slate-400'">{{ formatVnd(h.debt_amount) }}</td>
+                  <td class="px-3 py-2">{{ h.status }}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ============ MODAL: THÊM KHOẢN CHI (OWNER) ============ -->
+      <div v-if="expenseModal.open" class="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4" @click.self="expenseModal.open = false">
+        <div class="w-full max-w-md bg-white rounded-xl border border-slate-200 p-5">
+          <h3 class="font-display font-bold text-base mb-4">Thêm khoản chi</h3>
+          <form @submit.prevent="submitCreateExpense" class="space-y-3">
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs text-slate-600 mb-1">Số tiền (đ)</label>
+                <input v-model.number="expenseModal.form.amount" type="number" min="1000" step="1000" required class="w-full h-10 px-3 text-sm border border-slate-300 rounded-lg font-mono-num" />
+              </div>
+              <div>
+                <label class="block text-xs text-slate-600 mb-1">Nhóm chi</label>
+                <select v-model="expenseModal.form.category" class="w-full h-10 px-3 text-xs border border-slate-300 rounded-lg">
+                  <option value="ELECTRIC_WATER">Tiền điện nước</option>
+                  <option value="MAINTENANCE">Sửa sân / Bảo trì</option>
+                  <option value="STOCK_IMPORT">Nhập hàng</option>
+                  <option value="SALARY">Lương nhân viên</option>
+                  <option value="OTHER">Chi phí khác</option>
+                </select>
+              </div>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <select v-model="expenseModal.form.payment_method" class="h-10 px-3 text-xs border border-slate-300 rounded-lg">
+                <option value="CASH">Tiền mặt</option>
+                <option value="TRANSFER">Chuyển khoản</option>
+              </select>
+              <input v-model="expenseModal.form.tx_date" type="date" class="h-10 px-3 text-xs border border-slate-300 rounded-lg font-mono-num" />
+            </div>
+            <input v-model.trim="expenseModal.form.recipient" type="text" placeholder="Người nhận / Nhà cung cấp" class="w-full h-10 px-3 text-sm border border-slate-300 rounded-lg" />
+            <input v-model.trim="expenseModal.form.description" type="text" required placeholder="Nội dung khoản chi" class="w-full h-10 px-3 text-sm border border-slate-300 rounded-lg" />
+            <div class="flex justify-end gap-2 pt-2">
+              <button type="button" @click="expenseModal.open = false" class="h-9 px-4 rounded-lg border border-slate-200 text-xs cursor-pointer">Hủy</button>
+              <button type="submit" class="h-9 px-4 rounded-lg bg-green-600 text-white text-xs font-semibold cursor-pointer">Lưu khoản chi</button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <!-- ============ MODAL: HEATMAP CELL DETAIL ============ -->
+      <div v-if="heatmapModal.open" class="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4" @click.self="heatmapModal.open = false">
+        <div class="w-full max-w-lg bg-white rounded-xl border border-slate-200 p-5 space-y-3 max-h-[80vh] overflow-y-auto">
+          <div class="flex items-center justify-between">
+            <h3 class="font-display font-bold text-sm">Lượt đặt — {{ heatmapModal.title }}</h3>
+            <button type="button" @click="heatmapModal.open = false" class="text-slate-400 cursor-pointer"><app-icon name="x" class="w-5 h-5"></app-icon></button>
+          </div>
+          <div v-if="heatmapModal.items.length === 0" class="py-8 text-center text-xs text-slate-400">Không có lượt đặt nào trong khung giờ này.</div>
+          <div v-else class="divide-y divide-slate-100">
+            <div v-for="hb in heatmapModal.items" :key="hb.booking_id" class="py-2.5 text-xs flex items-center justify-between">
+              <div>
+                <div class="font-semibold text-slate-900">{{ hb.customer_name }}</div>
+                <div class="font-mono-num text-slate-500">{{ hb.play_date }} · {{ hb.start_time }}-{{ hb.end_time }} · {{ hb.court_name }}</div>
+              </div>
+              <span class="font-mono-num font-semibold text-green-700">{{ formatVnd(getBookingTotal(hb)) }}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ============ MODALS: SÂN / BẢNG GIÁ / USER / RESET PWD ============ -->
+      <div v-if="courtModal.open" class="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4" @click.self="courtModal.open = false">
+        <form @submit.prevent="submitSaveCourt" class="w-full max-w-sm bg-white rounded-xl border border-slate-200 p-5 space-y-3">
+          <h3 class="font-display font-bold text-base">{{ courtModal.form.court_id ? 'Sửa thông tin sân' : 'Thêm sân mới' }}</h3>
+          <input v-model.trim="courtModal.form.court_name" type="text" required placeholder="Tên sân" class="w-full h-10 px-3 text-sm border border-slate-300 rounded-lg" />
+          <div class="grid grid-cols-2 gap-2">
+            <select v-model="courtModal.form.sport_type" class="h-10 px-3 text-xs border border-slate-300 rounded-lg">
+              <option value="BADMINTON">Cầu lông</option>
+              <option value="PICKLEBALL">Pickleball</option>
+            </select>
+            <input v-model.number="courtModal.form.sort_order" type="number" min="1" class="h-10 px-3 text-xs border border-slate-300 rounded-lg font-mono-num" />
+          </div>
+          <input v-model.trim="courtModal.form.note" type="text" placeholder="Ghi chú sân" class="w-full h-10 px-3 text-sm border border-slate-300 rounded-lg" />
+          <label class="inline-flex items-center gap-2 text-xs"><input type="checkbox" v-model="courtModal.form.is_active" class="accent-green-600" />Đang hoạt động</label>
+          <div class="flex justify-end gap-2 pt-2">
+            <button type="button" @click="courtModal.open = false" class="h-9 px-4 rounded-lg border border-slate-200 text-xs cursor-pointer">Hủy</button>
+            <button type="submit" class="h-9 px-4 rounded-lg bg-green-600 text-white text-xs font-semibold cursor-pointer">Lưu</button>
+          </div>
+        </form>
+      </div>
+
+      <div v-if="pricingModal.open" class="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4" @click.self="pricingModal.open = false">
+        <form @submit.prevent="submitSavePricing" class="w-full max-w-sm bg-white rounded-xl border border-slate-200 p-5 space-y-3">
+          <h3 class="font-display font-bold text-base">{{ pricingModal.form.rule_id ? 'Sửa khung giá' : 'Thêm khung giá' }}</h3>
+          <div class="grid grid-cols-2 gap-2">
+            <select v-model="pricingModal.form.sport_type" class="h-10 px-3 text-xs border border-slate-300 rounded-lg">
+              <option value="BADMINTON">Cầu lông</option>
+              <option value="PICKLEBALL">Pickleball</option>
+            </select>
+            <select v-model="pricingModal.form.day_type" class="h-10 px-3 text-xs border border-slate-300 rounded-lg">
+              <option value="WEEKDAY">Ngày thường</option>
+              <option value="WEEKEND">Cuối tuần</option>
+            </select>
+            <input v-model="pricingModal.form.start_time" type="time" required class="h-10 px-3 text-xs border border-slate-300 rounded-lg font-mono-num" />
+            <input v-model="pricingModal.form.end_time" type="time" required class="h-10 px-3 text-xs border border-slate-300 rounded-lg font-mono-num" />
+          </div>
+          <input v-model.number="pricingModal.form.price_per_hour" type="number" min="0" step="1000" required placeholder="Giá / giờ" class="w-full h-10 px-3 text-sm border border-slate-300 rounded-lg font-mono-num" />
+          <div class="flex items-center justify-between">
+            <label class="inline-flex items-center gap-2 text-xs"><input type="checkbox" v-model="pricingModal.form.is_peak" class="accent-green-600" />Giờ cao điểm</label>
+            <input v-model="pricingModal.form.color_hex" type="color" class="w-10 h-8 border border-slate-200 rounded cursor-pointer" />
+          </div>
+          <div class="flex justify-end gap-2 pt-2">
+            <button type="button" @click="pricingModal.open = false" class="h-9 px-4 rounded-lg border border-slate-200 text-xs cursor-pointer">Hủy</button>
+            <button type="submit" class="h-9 px-4 rounded-lg bg-green-600 text-white text-xs font-semibold cursor-pointer">Lưu</button>
+          </div>
+        </form>
+      </div>
+
+      <div v-if="userModal.open" class="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4" @click.self="userModal.open = false">
+        <form @submit.prevent="submitSaveUser" class="w-full max-w-sm bg-white rounded-xl border border-slate-200 p-5 space-y-3">
+          <h3 class="font-display font-bold text-base">{{ userModal.form.user_id ? 'Sửa tài khoản' : 'Thêm nhân viên mới' }}</h3>
+          <input v-model.trim="userModal.form.full_name" type="text" required placeholder="Họ tên" class="w-full h-10 px-3 text-sm border border-slate-300 rounded-lg" />
+          <input v-if="!userModal.form.user_id" v-model.trim="userModal.form.username" type="text" required placeholder="Tên đăng nhập (không dấu)" class="w-full h-10 px-3 text-sm border border-slate-300 rounded-lg font-mono-num" />
+          <input v-if="!userModal.form.user_id" v-model="userModal.form.password" type="password" required placeholder="Mật khẩu ban đầu" class="w-full h-10 px-3 text-sm border border-slate-300 rounded-lg" />
+          <input v-model.trim="userModal.form.phone" type="tel" placeholder="Số điện thoại" class="w-full h-10 px-3 text-sm border border-slate-300 rounded-lg font-mono-num" />
+          <select v-model="userModal.form.role" class="w-full h-10 px-3 text-xs border border-slate-300 rounded-lg">
+            <option value="STAFF">Nhân viên quầy</option>
+            <option value="OWNER">Chủ sân</option>
+          </select>
+          <label class="inline-flex items-center gap-2 text-xs"><input type="checkbox" v-model="userModal.form.is_active" class="accent-green-600" />Được đăng nhập</label>
+          <div class="flex justify-end gap-2 pt-2">
+            <button type="button" @click="userModal.open = false" class="h-9 px-4 rounded-lg border border-slate-200 text-xs cursor-pointer">Hủy</button>
+            <button type="submit" class="h-9 px-4 rounded-lg bg-green-600 text-white text-xs font-semibold cursor-pointer">Lưu</button>
+          </div>
+        </form>
+      </div>
+
+      <div v-if="resetPwdModal.open" class="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4" @click.self="resetPwdModal.open = false">
+        <form @submit.prevent="submitResetPwd" class="w-full max-w-sm bg-white rounded-xl border border-slate-200 p-5 space-y-3">
+          <h3 class="font-display font-bold text-base">Đặt lại mật khẩu</h3>
+          <p class="text-xs text-slate-500">Tài khoản: <strong>{{ resetPwdModal.username }}</strong></p>
+          <input v-model="resetPwdModal.new_password" type="password" required minlength="4" placeholder="Nhập mật khẩu mới" class="w-full h-10 px-3 text-sm border border-slate-300 rounded-lg" />
+          <div class="flex justify-end gap-2 pt-2">
+            <button type="button" @click="resetPwdModal.open = false" class="h-9 px-4 rounded-lg border border-slate-200 text-xs cursor-pointer">Hủy</button>
+            <button type="submit" class="h-9 px-4 rounded-lg bg-green-600 text-white text-xs font-semibold cursor-pointer">Cập nhật</button>
+          </div>
+        </form>
+      </div>
+
+      <!-- ============ COMMAND PALETTE (Ctrl+K) ============ -->
+      <div v-if="cmdModal.open" class="fixed inset-0 z-50 bg-black/40 flex items-start justify-center pt-[12vh] p-4" @click.self="cmdModal.open = false">
+        <div class="w-full max-w-lg bg-white rounded-xl border border-slate-200 shadow-xl overflow-hidden">
+          <div class="flex items-center gap-2.5 px-4 border-b border-slate-200">
+            <app-icon name="search" class="w-4 h-4 text-slate-400 shrink-0"></app-icon>
+            <input
+              ref="cmdInput"
+              v-model="cmdModal.query"
+              @input="debouncedCmdSearch"
+              type="text"
+              placeholder="Gõ tên khách hàng hoặc số điện thoại..."
+              class="flex-1 h-12 text-sm outline-none bg-transparent"
+            />
+            <button type="button" @click="cmdModal.open = false" class="text-xs text-slate-400 cursor-pointer">ESC</button>
+          </div>
+          <div class="max-h-72 overflow-y-auto divide-y divide-slate-100">
+            <div v-if="cmdModal.results.length === 0" class="py-8 text-center text-xs text-slate-400">
+              Không tìm thấy khách hàng phù hợp.
+            </div>
+            <button
+              v-for="r in cmdModal.results"
+              :key="r.customer_id"
+              type="button"
+              @click="cmdModal.open = false; openCustomerDetail(r.customer_id)"
+              class="w-full px-4 py-3 text-left hover:bg-green-50 flex items-center justify-between gap-3 cursor-pointer"
+            >
+              <div>
+                <div class="text-sm font-medium text-slate-900">{{ r.customer_name }}</div>
+                <div class="text-xs font-mono-num text-slate-500">{{ r.phone || 'Chưa có SĐT' }} · {{ r.total_sessions }} lượt</div>
+              </div>
+              <span v-if="r.total_debt > 0" class="text-xs font-mono-num font-semibold text-red-600">Nợ {{ formatVnd(r.total_debt) }}</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ============ HỘP THOẠI XÁC NHẬN NỘI BỘ ============ -->
+      <div v-if="confirmModal.open" class="fixed inset-0 z-[60] bg-black/40 flex items-center justify-center p-4" @click.self="confirmModal.open = false">
+        <div class="w-full max-w-sm bg-white rounded-xl border border-slate-200 p-5 space-y-4">
+          <h3 class="font-display font-bold text-base text-slate-900">{{ confirmModal.title }}</h3>
+          <p class="text-sm text-slate-600 leading-relaxed">{{ confirmModal.message }}</p>
+          <div class="flex justify-end gap-2">
+            <button type="button" @click="confirmModal.open = false" class="h-9 px-4 rounded-lg border border-slate-200 text-xs font-medium cursor-pointer">Hủy</button>
+            <button type="button" @click="runConfirmAction" class="h-9 px-4 rounded-lg bg-red-600 hover:bg-red-700 text-white text-xs font-semibold cursor-pointer">{{ confirmModal.confirmText || 'Xác nhận' }}</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ============ TOAST THÔNG BÁO ============ -->
+      <div class="fixed bottom-20 md:bottom-5 right-4 z-[70] flex flex-col gap-2 max-w-sm pointer-events-none no-print">
+        <div
+          v-for="toast in toasts"
+          :key="toast.id"
+          :class="[
+            'pointer-events-auto px-4 py-2.5 rounded-lg border text-sm font-medium shadow-md',
+            toast.type === 'error' ? 'bg-red-50 border-red-200 text-red-700' :
+            (toast.type === 'warning' ? 'bg-amber-50 border-amber-200 text-amber-800' : 'bg-white border-green-200 text-green-800')
+          ]"
+        >
+          {{ toast.text }}
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ MẪU IN HÓA ĐƠN NHIỆT K80 ============ -->
+    <div id="print-receipt" v-if="receiptData">
+      <div style="text-align:center;">
+        <div style="font-size:15px;font-weight:bold;">{{ settings.venue_name || 'Sân Nhà Mình' }}</div>
+        <div v-if="settings.venue_address">{{ settings.venue_address }}</div>
+        <div v-if="settings.venue_phone">ĐT: {{ settings.venue_phone }}</div>
+      </div>
+      <div class="receipt-divider"></div>
+      <div style="text-align:center;font-weight:bold;margin:4px 0;">HÓA ĐƠN THANH TOÁN</div>
+      <div>Mã đơn: {{ receiptData.booking.booking_id }}</div>
+      <div>Sân: {{ receiptData.court_name }}</div>
+      <div>Ngày: {{ receiptData.booking.play_date }}</div>
+      <div>Giờ: {{ receiptData.booking.start_time }} - {{ receiptData.booking.end_time }} ({{ receiptData.booking.duration_hours }}h)</div>
+      <div>Khách: {{ receiptData.booking.customer_name }}</div>
+      <div v-if="receiptData.booking.customer_phone">SĐT: {{ receiptData.booking.customer_phone }}</div>
+      <div class="receipt-divider"></div>
+      <div style="display:flex;justify-content:space-between;">
+        <span>Tiền sân</span>
+        <span>{{ formatVnd(receiptData.booking.court_fee) }}</span>
+      </div>
+      <div v-for="oi in receiptData.items" :key="oi.order_item_id" style="display:flex;justify-content:space-between;">
+        <span>{{ oi.qty }}x {{ oi.item_name }}</span>
+        <span>{{ formatVnd(oi.subtotal) }}</span>
+      </div>
+      <div v-if="receiptData.booking.discount_amount > 0" style="display:flex;justify-content:space-between;">
+        <span>Giảm giá</span>
+        <span>-{{ formatVnd(receiptData.booking.discount_amount) }}</span>
+      </div>
+      <div class="receipt-divider"></div>
+      <div style="display:flex;justify-content:space-between;font-weight:bold;font-size:13px;">
+        <span>TỔNG CỘNG</span>
+        <span>{{ formatVnd(receiptData.total_due) }}</span>
+      </div>
+      <div style="display:flex;justify-content:space-between;">
+        <span>Đã thanh toán</span>
+        <span>{{ formatVnd(receiptData.booking.paid_amount) }}</span>
+      </div>
+      <div v-if="receiptData.remaining_amount > 0" style="display:flex;justify-content:space-between;font-weight:bold;">
+        <span>CÒN NỢ</span>
+        <span>{{ formatVnd(receiptData.remaining_amount) }}</span>
+      </div>
+      <div class="receipt-divider"></div>
+      <div style="text-align:center;margin-top:6px;">
+        Cảm ơn quý khách đã ủng hộ!<br />
+        Hẹn gặp lại quý khách.
+      </div>
+    </div>
+  </div>
+
+  <?!= include('scripts'); ?>
+</body>
+</html>
