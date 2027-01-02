@@ -1,0 +1,106 @@
+[
+  {
+    "id": "scene_01_intro",
+    "step_badge": "GIỚI THIỆU",
+    "title": "Sân Nhà Mình — Quản Lý Sân Cầu Lông & Pickleball",
+    "subtitle_headline": "9 bước vận hành sân gọn nhẹ, không sót một đồng",
+    "target_sec": 22,
+    "voice_text": "Chín bước để chủ sân cầu lông và pickleball quản lý cụm sân gọn nhẹ, không sót một đồng nào. Toàn bộ hệ thống chạy ngay trên chính file Google Sheets của bạn, hoàn toàn không tốn phí thuê phần mềm hàng tháng, mở trình duyệt trên máy tính hay điện thoại là dùng được liền. Mình sẽ đi nhanh qua từng tính năng thực tế của bộ ứng dụng Sân Nhà Mình ngay sau đây."
+  },
+  {
+    "id": "scene_02_setup",
+    "step_badge": "THIẾT LẬP BAN ĐẦU",
+    "title": "Cài đặt thông tin sân, 50 ngân hàng VietQR & Bảng giá 24h",
+    "subtitle_headline": "Cài một lần dùng mãi · Tự tạo mã VietQR khi thu tiền",
+    "target_sec": 38,
+    "voice_text": "Đầu tiên là phần Cài đặt, bạn chỉ cần làm đúng một lần khi mở sân. Ở mục Thông tin sân, bạn điền tên cụm sân, số điện thoại, địa chỉ, giờ mở và đóng cửa. Điểm cực tiện là danh sách chọn sẵn năm mươi ngân hàng VietQR có ô tìm kiếm nhanh và nhóm ngân hàng phổ biến như Vietcombank, MBBank, HDBank, Techcombank. Nhập số tài khoản xong là ứng dụng tự sinh mã VietQR chuẩn cho mọi hóa đơn. Bên cạnh đó là cấu hình phụ thu ngày lễ cộng hai mươi phần trăm, giảm giá khách cố định mười phần trăm, khai báo danh sách sân cầu lông, pickleball và bảng giá linh hoạt theo từng khung giờ ngày thường, cuối tuần. Mọi đơn cũ đều giữ nguyên lịch sử giá dù sau này bạn có đổi bảng giá."
+  },
+  {
+    "id": "scene_03_court_map",
+    "step_badge": "BƯỚC 1 / 9",
+    "title": "Sơ đồ sân trực quan — Nhìn một giây biết hết tình trạng",
+    "subtitle_headline": "4 trạng thái sân rõ ràng · Cảnh báo sắp hết giờ & quá giờ",
+    "target_sec": 30,
+    "voice_text": "Bước một, mở màn hình Sơ đồ sân, bạn nắm trọn tình hình trong một cái liếc mắt. Phía trên là bốn thẻ thống kê: số sân đang chơi, lượt đặt hôm nay, tổng doanh thu và tiền đã thu thực tế. Bên dưới là từng ô sân cầu lông và pickleball vẽ trực quan theo bốn trạng thái màu sắc. Sân đang chơi hiện rõ tên khách và thanh tiến độ thời gian. Khi gần hết giờ, khung sân tự chuyển màu vàng để nhân viên chuẩn bị. Quá giờ mà khách chưa ra thì khung nháy đỏ kèm chuông cảnh báo. Cột bên phải gom sẵn danh sách khách sắp tới và các sân đang chơi chưa thu tiền để tuyệt đối không bỏ sót ca nào."
+  },
+  {
+    "id": "scene_04_booking",
+    "step_badge": "BƯỚC 2 / 9",
+    "title": "Đặt sân siêu tốc & Mã VietQR phóng to rõ nét",
+    "subtitle_headline": "Tự tính tiền cắt khung giờ · Phóng to mã QR quét từ xa",
+    "target_sec": 36,
+    "voice_text": "Bước hai, đặt sân mới chỉ mất vài giây. Bạn bấm trực tiếp vào một sân trống hoặc nhấn nút Đặt sân ở góc trên. Chọn nhanh thời lượng một giờ, một giờ rưỡi, hai giờ hoặc ba giờ, lập tức từng ô sân sẽ báo rõ sân nào trống, sân nào bận kèm giá dự kiến. Nếu lịch chơi vắt qua khung giờ thường sang giờ cao điểm, hệ thống tự tách khung và tính tiền chính xác tới từng đồng. Gõ tên hoặc số điện thoại là tự gợi ý khách quen, còn khách mới sẽ tự động lưu hồ sơ. Khi nhập tiền cọc chuyển khoản, mã VietQR cỡ lớn hiện ra ngay, bạn có thể bấm phóng to toàn màn hình cho khách quét cực kỳ tiện lợi, hoặc tích chọn Khách vào sân chơi luôn để nhận sân tức thì."
+  },
+  {
+    "id": "scene_05_checkin_pos",
+    "step_badge": "BƯỚC 3 / 9",
+    "title": "Nhận sân, Gọi nước & Thu tiền chia đều theo nhóm",
+    "subtitle_headline": "Cộng tiền nước tự trừ kho · Chia đều N người · Tự tính tiền thối",
+    "target_sec": 36,
+    "voice_text": "Bước ba, khi khách đến chơi, bạn chạm vào đơn sắp tới rồi bấm Nhận sân là đồng hồ bắt đầu chạy. Trong lúc chơi, khách gọi thêm nước suối, nước tăng lực hay thuê vợt, bạn bấm chọn ngay trên phiếu sân, hệ thống tự cộng tiền vào hóa đơn và trừ tồn kho ngay lập tức. Tới lúc thanh toán, màn hình thu tiền hiển thị đầy đủ tiền sân, tiền nước, trừ khoản cọc trước và hỗ trợ chia đều cho bao nhiêu người chơi tùy ý. Khách đưa tiền mặt thì ứng dụng tự tính tiền thối, còn khách chuyển khoản thì quét mã VietQR điền sẵn số tiền chính xác. Bấm xác nhận thu tiền là sân được giải phóng ngay cho lượt khách kế tiếp."
+  },
+  {
+    "id": "scene_06_schedule_fixed",
+    "step_badge": "BƯỚC 4 / 9",
+    "title": "Lịch đặt sân Timeline kéo-thả & Đặt cố định nhiều tuần",
+    "subtitle_headline": "Kéo-thả đổi giờ, đổi sân mượt mà · Tạo lịch cố định 12 tuần giảm 10%",
+    "target_sec": 38,
+    "voice_text": "Bước bốn là màn hình Lịch đặt sân theo trục thời gian cả chế độ Ngày và chế độ Tuần. Đường kẻ đỏ chỉ đúng giờ hiện tại, còn vùng tô màu vàng giúp phân biệt ngay khung giờ cao điểm. Khi khách muốn dời giờ hay đổi sang sân khác, bạn chỉ cần kéo thẻ lịch thả sang vị trí mới, hệ thống tự kiểm tra trùng lịch, cập nhật lại giá tiền và đồng bộ luôn giờ ghép kèo nếu có. Đặc biệt với khách quen đánh cố định, bạn chuyển qua tab Cố định hàng tuần, chọn các thứ trong tuần và số tuần muốn đặt, ví dụ thứ ba và thứ năm trong mười hai tuần. Ứng dụng tự động áp mức giảm mười phần trăm, quét trùng lịch ngay lập tức và tự bỏ qua những ngày bị kẹt sân."
+  },
+  {
+    "id": "scene_07_matchmaking",
+    "step_badge": "BƯỚC 5 / 9",
+    "title": "Ghép kèo tìm người chơi chung & Chép tin tuyển Zalo",
+    "subtitle_headline": "Quản lý slot thiếu · Thu tiền lẻ từng người · Gửi Zalo 1 chạm",
+    "target_sec": 28,
+    "voice_text": "Bước năm, tính năng Ghép kèo dành cho các nhóm thiếu người chơi. Bạn chỉ cần bật tùy chọn mở ghép kèo ngay khi đặt sân, chọn trình độ và tổng số người cần tìm. Ở mục Ghép kèo, mỗi thẻ hiển thị rõ khung giờ, trình độ và còn thiếu mấy chỗ. Bạn bấm thêm người tham gia trực tiếp, đánh dấu thu tiền lẻ từng thành viên bằng tiền mặt hoặc chuyển khoản, và bấm một nút Chép tin nhắn tuyển người định dạng sẵn để dán thẳng lên các nhóm Zalo, Facebook của sân."
+  },
+  {
+    "id": "scene_08_inventory",
+    "step_badge": "BƯỚC 6 / 9",
+    "title": "Quầy nước, Thuê đồ & Quản lý Kho trên cùng một màn hình",
+    "subtitle_headline": "Bán lẻ 1 chạm · Cảnh báo tồn kho thấp · Nhập hàng tự ghi sổ chi",
+    "target_sec": 28,
+    "voice_text": "Bước sáu là khu vực Nước, thuê đồ và Kho được gom gọn trên một trang duy nhất. Nửa trên là quầy bán lẻ trực quan với biểu tượng riêng cho từng loại nước, ống cầu, quấn cán và vợt thuê. Khách mua lẻ không cần đặt sân vẫn chạm chọn và thu tiền nhanh gọn, tồn kho tự động trừ ngay. Nửa dưới là bảng quản lý kho và giá bán, giá vốn. Món nào xuống dưới mức tối thiểu sẽ bật cảnh báo đỏ kèm thông báo chuông. Khi bạn bấm Nhập kho thêm hàng, hệ thống vừa cộng số lượng tồn vừa tự động ghi luôn khoản chi nhập hàng vào sổ thu chi."
+  },
+  {
+    "id": "scene_09_customers_debt",
+    "step_badge": "BƯỚC 7 / 9",
+    "title": "Quản lý Khách hàng, Công nợ & Thu nợ FIFO thông minh",
+    "subtitle_headline": "Lọc khách còn nợ · Ngăn kéo lịch sử chi tiết · Tự gạch nợ buổi cũ nhất",
+    "target_sec": 26,
+    "voice_text": "Bước bảy, mục Khách hàng lưu tự động toàn bộ hồ sơ khách quen, phân nhóm khách vãng lai, khách quen hay câu lạc bộ, kèm tổng số buổi chơi, tổng chi tiêu và số tiền còn nợ. Bấm nút lọc Đang còn nợ để thấy ngay danh sách cần đối soát. Nhấn xem chi tiết sẽ mở ngăn kéo trượt từ bên phải hiển thị đầy đủ lịch sử từng buổi chơi. Khi khách trả tiền nợ, cơ chế thu nợ theo thứ tự cũ trước mới sau sẽ tự động gạch nợ từ buổi cũ nhất, vừa minh bạch vừa không bao giờ nhầm lẫn, lại xuất được ra file Excel chỉ bằng một cú bấm."
+  },
+  {
+    "id": "scene_10_cashbook",
+    "step_badge": "BƯỚC 8 / 9",
+    "title": "Sổ Thu chi minh bạch từng ca — Rõ tiền mặt, chuyển khoản",
+    "subtitle_headline": "Tự động ghi nhận mọi dòng tiền · Đối soát cuối ca cực nhàn",
+    "target_sec": 24,
+    "voice_text": "Bước tám là Sổ Thu chi, nơi gom tự động mọi giao dịch tiền cọc, tiền sân, bán nước và thu nợ trong ngày. Hệ thống tách sẵn tổng tiền thu, tổng tiền chi, chênh lệch ròng và đối chiếu riêng giữa tiền mặt tại quầy với tiền chuyển khoản ngân hàng. Ngoài ra, chủ sân có thể bấm ghi nhanh các khoản chi vận hành như tiền điện, tiền nước, mua bóng hay sửa chữa đèn sân để cuối tháng biết chính xác lời lỗ thực tế."
+  },
+  {
+    "id": "scene_11_reports",
+    "step_badge": "BƯỚC 9 / 9",
+    "title": "Báo cáo doanh thu, Biểu đồ & Heatmap khung giờ vàng",
+    "subtitle_headline": "Tách doanh thu Sân & Nước · Nhìn Heatmap tối ưu giá giờ trống",
+    "target_sec": 32,
+    "voice_text": "Bước chín, phần Báo cáo giúp chủ sân nhìn rõ sức khỏe kinh doanh theo tuần, tháng hoặc khoảng ngày tự chọn. Các chỉ số quan trọng hiện rõ gồm tổng doanh thu tách riêng tiền sân và tiền nước, tỷ lệ lấp đầy sân, lãi ròng sau chi phí và tổng công nợ. Phía dưới là biểu đồ cột đôi so sánh doanh thu từng ngày, biểu đồ tròn tổng tỷ trọng và đặc biệt là bản đồ nhiệt Heatmap thể hiện khung giờ nào đông kín, khung giờ nào còn trống để bạn cân chỉnh giá khuyến mãi hợp lý. Bấm vào bất kỳ ô màu nào cũng xem được ngay chi tiết các lượt đặt, kèm nút in báo cáo và xuất Excel."
+  },
+  {
+    "id": "scene_12_roles_mobile_sync",
+    "step_badge": "PHÂN QUYỀN · MOBILE · ĐỒNG BỘ",
+    "title": "Phân quyền nhân viên chặt chẽ, Dùng mượt trên điện thoại & Đồng bộ tức thì",
+    "subtitle_headline": "Nhân viên không xem được báo cáo lãi lỗ · Đồng bộ đa thiết bị · Tìm nhanh Ctrl+K",
+    "target_sec": 50,
+    "voice_text": "Ngoài chín bước vận hành chính, Sân Nhà Mình còn giải quyết trọn vẹn ba nỗi lo lớn của chủ sân. Thứ nhất là phân quyền nhân viên: trong Cài đặt, bạn tạo tài khoản cho lễ tân và có thể khóa bất cứ lúc nào. Khi nhân viên đăng nhập, toàn bộ mục Thu chi, Báo cáo, Cài đặt và giá vốn đều tự động ẩn đi. Mọi khoản tiền nhân viên thu đều lưu rõ tên người thu trên sổ, và chỉ duy nhất tài khoản Chủ sân mới có quyền xóa sửa dữ liệu. Thứ hai là giao diện tối ưu sẵn cho điện thoại, không cần tải app từ kho ứng dụng, mở trình duyệt là có ngay thanh điều hướng phía dưới và nút dấu cộng đặt sân nhanh. Thứ ba là cơ chế đồng bộ phiên bản dữ liệu thông minh giữa máy tính tại quầy và điện thoại chủ sân, kết hợp khóa chống trùng lịch an toàn khi hai người đặt cùng lúc, cùng phím tắt Ctrl K giúp tìm khách và lịch hẹn trong chớp mắt."
+  },
+  {
+    "id": "scene_13_outro",
+    "step_badge": "TỔNG KẾT",
+    "title": "Sân Nhà Mình — Vận hành gọn nhẹ trên chính Google Sheets của bạn",
+    "subtitle_headline": "Phản hồi tức thì · Minh bạch từng ca · Toàn quyền sở hữu dữ liệu",
+    "target_sec": 20,
+    "voice_text": "Vừa rồi là trọn bộ chín bước cùng các tính năng nổi bật giúp bạn quản lý sân cầu lông và pickleball bài bản ngay trên Google Sheets. Dữ liệu nằm hoàn toàn trong tài khoản Google của bạn, giao diện thao tác nhanh, rõ ràng từ máy tính cho tới điện thoại. Cảm ơn anh chị chủ sân đã theo dõi, chúc sân nhà mình lúc nào cũng đông khách và vận hành thật nhàn tay!"
+  }
+]

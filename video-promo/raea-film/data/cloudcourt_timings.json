@@ -1,0 +1,403 @@
+{
+  "hook_01": {
+    "title": "Hook 1 — Đối chiếu thẳng 3 tầng chi phí",
+    "duration_sec": 23.078,
+    "similarity": 0.0,
+    "text": "Phần mềm quản lý sân bây giờ: khởi tạo tốn tiền triệu, mỗi tháng đóng thêm tiền thuê bao, mở thêm sân hay thêm nhân viên lại đội giá, tính ra một năm bay đứt cả chục triệu đồng! Còn với Sân Trên Mây — CloudCourt: không đồng thuê server, không đồng phí tháng, không đồng phí nâng cấp theo số sân, vì toàn bộ hệ thống chạy thẳng trên chính file Google Sheets của bạn. Mua một lần, dữ liệu của mình, dùng hoài không lo khóa app!",
+    "cues": [
+      {
+        "text": "Phần mềm quản lý sân bây giờ:",
+        "start": 0.0,
+        "end": 1.82
+      },
+      {
+        "text": "khởi tạo tốn tiền triệu,",
+        "start": 1.82,
+        "end": 3.42
+      },
+      {
+        "text": "mỗi tháng đóng thêm tiền thuê bao,",
+        "start": 3.42,
+        "end": 5.15
+      },
+      {
+        "text": "mở thêm sân hay thêm nhân viên lại đội giá,",
+        "start": 5.15,
+        "end": 7.45
+      },
+      {
+        "text": "tính ra một năm bay đứt cả chục triệu đồng!",
+        "start": 7.45,
+        "end": 10.02
+      },
+      {
+        "text": "Còn với Sân Trên Mây — CloudCourt:",
+        "start": 10.02,
+        "end": 12.72
+      },
+      {
+        "text": "không đồng thuê server, không đồng phí tháng,",
+        "start": 12.72,
+        "end": 15.52
+      },
+      {
+        "text": "không đồng phí nâng cấp theo số sân,",
+        "start": 15.52,
+        "end": 17.42
+      },
+      {
+        "text": "vì toàn bộ hệ thống chạy thẳng trên chính file Google Sheets của bạn.",
+        "start": 17.42,
+        "end": 20.18
+      },
+      {
+        "text": "Mua một lần, dữ liệu của mình,",
+        "start": 20.18,
+        "end": 21.95
+      },
+      {
+        "text": "dùng hoài không lo khóa app!",
+        "start": 21.95,
+        "end": 23.08
+      }
+    ]
+  },
+  "hook_02": {
+    "title": "Hook 2 — Tâm lý chủ sân",
+    "duration_sec": 22.339,
+    "similarity": 0.975,
+    "text": "Mở sân cầu lông, pickleball vốn đầu tư mặt bằng với đèn thảm đã nặng rồi, đừng để mỗi tháng phải gồng thêm tiền thuê phần mềm quản lý nữa. Sân Trên Mây — CloudCourt bỏ hẳn cả ba khoản nặng đầu: không tốn phí cài server ban đầu, không tốn phí duy trì hàng tháng, không giới hạn số sân hay số nhân viên trực quầy. Cứ có tài khoản Google miễn phí là chạy phà phà trên máy tính lẫn điện thoại!",
+    "cues": [
+      {
+        "text": "Mở sân cầu lông, pickleball",
+        "start": 0.12,
+        "end": 2.15
+      },
+      {
+        "text": "vốn đầu tư mặt bằng với đèn thảm đã nặng rồi,",
+        "start": 2.15,
+        "end": 4.65
+      },
+      {
+        "text": "đừng để mỗi tháng phải gồng thêm tiền thuê phần mềm quản lý nữa.",
+        "start": 4.75,
+        "end": 7.82
+      },
+      {
+        "text": "Sân Trên Mây — CloudCourt bỏ hẳn cả ba khoản nặng đầu:",
+        "start": 8.15,
+        "end": 11.2
+      },
+      {
+        "text": "không tốn phí cài server ban đầu,",
+        "start": 11.35,
+        "end": 13.8
+      },
+      {
+        "text": "không tốn phí duy trì hàng tháng,",
+        "start": 13.8,
+        "end": 15.75
+      },
+      {
+        "text": "không giới hạn số sân hay số nhân viên trực quầy.",
+        "start": 15.75,
+        "end": 18.22
+      },
+      {
+        "text": "Cứ có tài khoản Google miễn phí",
+        "start": 18.35,
+        "end": 20.35
+      },
+      {
+        "text": "là chạy phà phà trên máy tính lẫn điện thoại!",
+        "start": 20.35,
+        "end": 22.25
+      }
+    ]
+  },
+  "hook_04": {
+    "title": "Hook 4 — Intro nhanh cực gắt (8–11s)",
+    "duration_sec": 11.485,
+    "similarity": 0.997,
+    "text": "Thuê phần mềm quản lý sân tốn tiền triệu mỗi năm? Quên đi! Sân Trên Mây — CloudCourt: không đồng server, không đồng phí tháng, không giới hạn sân và nhân viên, chạy trọn gói trên chính Google Sheets của bạn!",
+    "cues": [
+      {
+        "text": "Thuê phần mềm quản lý sân tốn tiền triệu mỗi năm?",
+        "start": 0.0,
+        "end": 2.4
+      },
+      {
+        "text": "Quên đi!",
+        "start": 2.4,
+        "end": 3.35
+      },
+      {
+        "text": "Sân Trên Mây — CloudCourt:",
+        "start": 3.35,
+        "end": 5.15
+      },
+      {
+        "text": "không đồng server, không đồng phí tháng,",
+        "start": 5.15,
+        "end": 7.35
+      },
+      {
+        "text": "không giới hạn sân và nhân viên,",
+        "start": 7.35,
+        "end": 9.18
+      },
+      {
+        "text": "chạy trọn gói trên chính Google Sheets của bạn!",
+        "start": 9.18,
+        "end": 11.48
+      }
+    ]
+  },
+  "scene_12_roles_mobile_sync_cc": {
+    "title": "Phân quyền, Mobile, Đồng bộ & Ctrl+K (CloudCourt)",
+    "duration_sec": 45.946,
+    "similarity": 0.999,
+    "text": "Ngoài chín bước vận hành chính, Sân Trên Mây — CloudCourt còn giải quyết trọn vẹn ba nỗi lo lớn của chủ sân. Thứ nhất là phân quyền nhân viên: trong Cài đặt, bạn tạo tài khoản cho lễ tân và có thể khóa bất cứ lúc nào. Khi nhân viên đăng nhập, toàn bộ mục Thu chi, Báo cáo, Cài đặt và giá vốn đều tự động ẩn đi. Mọi khoản tiền nhân viên thu đều lưu rõ tên người thu trên sổ, và chỉ duy nhất tài khoản Chủ sân mới có quyền xóa sửa dữ liệu. Thứ hai là giao diện tối ưu sẵn cho điện thoại, không cần tải app từ kho ứng dụng, mở trình duyệt là có ngay thanh điều hướng phía dưới và nút dấu cộng đặt sân nhanh. Thứ ba là cơ chế đồng bộ phiên bản dữ liệu thông minh giữa máy tính tại quầy và điện thoại chủ sân, kết hợp khóa chống trùng lịch an toàn khi hai người đặt cùng lúc, cùng phím tắt Ctrl K giúp tìm khách và lịch hẹn trong chớp mắt.",
+    "cues": [
+      {
+        "text": "Ngoài chín bước vận hành chính,",
+        "start": 0.0,
+        "end": 1.84
+      },
+      {
+        "text": "Sân Trên Mây — CloudCourt còn giải quyết trọn vẹn",
+        "start": 1.84,
+        "end": 4.25
+      },
+      {
+        "text": "ba nỗi lo lớn của chủ sân.",
+        "start": 4.25,
+        "end": 6.25
+      },
+      {
+        "text": "Thứ nhất là phân quyền nhân viên:",
+        "start": 6.25,
+        "end": 8.42
+      },
+      {
+        "text": "trong Cài đặt, bạn tạo tài khoản cho lễ tân",
+        "start": 8.42,
+        "end": 11.26
+      },
+      {
+        "text": "và có thể khóa bất cứ lúc nào.",
+        "start": 11.26,
+        "end": 13.35
+      },
+      {
+        "text": "Khi nhân viên đăng nhập,",
+        "start": 13.35,
+        "end": 14.92
+      },
+      {
+        "text": "toàn bộ mục Thu chi, Báo cáo, Cài đặt",
+        "start": 14.92,
+        "end": 17.5
+      },
+      {
+        "text": "và giá vốn đều tự động ẩn đi.",
+        "start": 17.5,
+        "end": 19.42
+      },
+      {
+        "text": "Mọi khoản tiền nhân viên thu đều lưu rõ tên người thu trên sổ,",
+        "start": 19.42,
+        "end": 22.95
+      },
+      {
+        "text": "và chỉ duy nhất tài khoản Chủ sân mới có quyền xóa sửa dữ liệu.",
+        "start": 22.95,
+        "end": 26.55
+      },
+      {
+        "text": "Thứ hai là giao diện tối ưu sẵn cho điện thoại,",
+        "start": 26.55,
+        "end": 29.42
+      },
+      {
+        "text": "không cần tải app từ kho ứng dụng,",
+        "start": 29.42,
+        "end": 31.35
+      },
+      {
+        "text": "mở trình duyệt là có ngay thanh điều hướng phía dưới",
+        "start": 31.35,
+        "end": 33.62
+      },
+      {
+        "text": "và nút dấu cộng đặt sân nhanh.",
+        "start": 33.62,
+        "end": 35.15
+      },
+      {
+        "text": "Thứ ba là cơ chế đồng bộ phiên bản dữ liệu thông minh",
+        "start": 35.15,
+        "end": 38.25
+      },
+      {
+        "text": "giữa máy tính tại quầy và điện thoại chủ sân,",
+        "start": 38.25,
+        "end": 40.7
+      },
+      {
+        "text": "kết hợp khóa chống trùng lịch an toàn khi hai người đặt cùng lúc,",
+        "start": 40.7,
+        "end": 43.32
+      },
+      {
+        "text": "cùng phím tắt Ctrl K giúp tìm khách và lịch hẹn trong chớp mắt.",
+        "start": 43.32,
+        "end": 45.95
+      }
+    ]
+  },
+  "scene_13_outro_cc": {
+    "title": "Tổng kết (CloudCourt)",
+    "duration_sec": 20.342,
+    "similarity": 0.0,
+    "text": "Vừa rồi là trọn bộ chín bước cùng các tính năng nổi bật giúp bạn quản lý sân cầu lông và pickleball bài bản ngay trên Google Sheets với Sân Trên Mây — CloudCourt. Dữ liệu nằm hoàn toàn trong tài khoản Google của bạn, giao diện thao tác nhanh, rõ ràng từ máy tính cho tới điện thoại. Cảm ơn anh chị chủ sân đã theo dõi, chúc sân lúc nào cũng đông khách và vận hành thật nhàn tay!",
+    "cues": [
+      {
+        "text": "Vừa rồi là trọn bộ chín bước cùng các tính năng nổi bật",
+        "start": 0.0,
+        "end": 2.8
+      },
+      {
+        "text": "giúp bạn quản lý sân cầu lông và pickleball",
+        "start": 2.8,
+        "end": 5.15
+      },
+      {
+        "text": "bài bản ngay trên Google Sheets",
+        "start": 5.15,
+        "end": 7.1
+      },
+      {
+        "text": "với Sân Trên Mây — CloudCourt.",
+        "start": 7.1,
+        "end": 9.15
+      },
+      {
+        "text": "Dữ liệu nằm hoàn toàn trong tài khoản Google của bạn,",
+        "start": 9.15,
+        "end": 11.8
+      },
+      {
+        "text": "giao diện thao tác nhanh, rõ ràng từ máy tính cho tới điện thoại.",
+        "start": 11.8,
+        "end": 15.0
+      },
+      {
+        "text": "Cảm ơn anh chị chủ sân đã theo dõi,",
+        "start": 15.0,
+        "end": 17.3
+      },
+      {
+        "text": "chúc sân lúc nào cũng đông khách và vận hành thật nhàn tay!",
+        "start": 17.3,
+        "end": 20.34
+      }
+    ]
+  },
+  "teaser_body_cc": {
+    "title": "Thân bài Teaser Short 9:16",
+    "duration_sec": 18.265,
+    "similarity": 1.0,
+    "text": "Nhìn sơ đồ sân thấy ngay sân đang chơi, sắp hết giờ, quá giờ kèm chuông báo. Đặt sân tự tách khung giờ tính tiền, chọn sẵn năm mươi ngân hàng VietQR phóng to quét cực lẹ. Quản lý nước uống, thu nợ tự động, biểu đồ báo cáo giờ vàng rõ từng đồng. Nhắn ngay để trải nghiệm Sân Trên Mây — CloudCourt hôm nay!",
+    "cues": [
+      {
+        "text": "Nhìn sơ đồ sân thấy ngay sân đang chơi,",
+        "start": 0.15,
+        "end": 2.08
+      },
+      {
+        "text": "sắp hết giờ, quá giờ kèm chuông báo.",
+        "start": 2.08,
+        "end": 4.48
+      },
+      {
+        "text": "Đặt sân tự tách khung giờ tính tiền,",
+        "start": 4.58,
+        "end": 6.68
+      },
+      {
+        "text": "chọn sẵn năm mươi ngân hàng VietQR phóng to quét cực lẹ.",
+        "start": 6.75,
+        "end": 10.42
+      },
+      {
+        "text": "Quản lý nước uống, thu nợ tự động,",
+        "start": 10.48,
+        "end": 12.82
+      },
+      {
+        "text": "biểu đồ báo cáo giờ vàng rõ từng đồng.",
+        "start": 12.88,
+        "end": 15.22
+      },
+      {
+        "text": "Nhắn ngay để trải nghiệm Sân Trên Mây — CloudCourt hôm nay!",
+        "start": 15.28,
+        "end": 18.15
+      }
+    ]
+  },
+  "hook_03": {
+    "title": "Hook 3 — Nỗi sợ khóa app & mất dữ liệu",
+    "duration_sec": 19.026,
+    "similarity": 0.998,
+    "text": "Ngưng trả tiền thuê phần mềm một tháng là khóa sổ, mất luôn lịch khách quen? Với Sân Trên Mây — CloudCourt, chi phí khởi tạo gọn ơ, chi phí máy chủ bằng không, duy trì hàng tháng bằng không. Dữ liệu nằm gọn trong Google Drive của chính bạn, thêm sân, thêm tài khoản lễ tân hoàn toàn miễn phí, không sót một đồng tiền sân lẫn tiền nước.",
+    "cues": [
+      {
+        "text": "Ngưng trả tiền thuê phần mềm một tháng là khóa sổ,",
+        "start": 0.0,
+        "end": 2.5
+      },
+      {
+        "text": "mất luôn lịch khách quen?",
+        "start": 2.5,
+        "end": 3.96
+      },
+      {
+        "text": "Với Sân Trên Mây — CloudCourt,",
+        "start": 3.96,
+        "end": 6.0
+      },
+      {
+        "text": "chi phí khởi tạo gọn ơ,",
+        "start": 6.0,
+        "end": 7.74
+      },
+      {
+        "text": "chi phí máy chủ bằng không,",
+        "start": 7.74,
+        "end": 9.5
+      },
+      {
+        "text": "duy trì hàng tháng bằng không.",
+        "start": 9.5,
+        "end": 11.3
+      },
+      {
+        "text": "Dữ liệu nằm gọn trong Google Drive của chính bạn,",
+        "start": 11.3,
+        "end": 14.16
+      },
+      {
+        "text": "thêm sân, thêm tài khoản lễ tân hoàn toàn miễn phí,",
+        "start": 14.16,
+        "end": 16.82
+      },
+      {
+        "text": "không sót một đồng tiền sân lẫn tiền nước.",
+        "start": 16.82,
+        "end": 19.03
+      }
+    ]
+  }
+}

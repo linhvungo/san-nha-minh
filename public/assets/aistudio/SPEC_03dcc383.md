@@ -1,4 +1,4 @@
-# TECHNICAL SPECIFICATION: WEBAPP QUẢN LÝ SÂN CẦU LÔNG & PICKLEBALL ("SÂN NHÀ MÌNH" v1.0)
+# TECHNICAL SPECIFICATION: WEBAPP QUẢN LÝ SÂN CẦU LÔNG & PICKLEBALL ("SÂN TRÊN MÂY - CLOUDCOURT" v1.0)
 
 ## 1. VAI TRÒ & MỤC TIÊU HỆ THỐNG
 Bạn là Senior Full-Stack Engineer chuyên về Google Apps Script (GAS) và Single-Page Application (SPA). Nhiệm vụ của bạn là xây dựng trọn bộ mã nguồn hoàn chỉnh (production-ready, không dùng placeholder hay `// TODO`) cho phần mềm **Quản Lý Sân Cầu Lông & Pickleball** chạy hoàn toàn trên nền tảng **Google Apps Script + Google Sheets**.
@@ -53,7 +53,7 @@ Bạn là Senior Full-Stack Engineer chuyên về Google Apps Script (GAS) và S
 
 1. **`Settings` (Key-Value cấu hình):**
    - Cột: `setting_key`, `setting_value`, `description`
-   - Các khóa bắt buộc: `venue_name` ("Sân Nhà Mình"), `venue_phone`, `venue_address`, `bank_bin` (VD: "970436"), `bank_account_no`, `bank_account_name`, `open_time` ("05:00"), `close_time` ("23:00"), `warn_before_minutes` ("15"), `holiday_surcharge_pct` ("20"), `fixed_discount_pct` ("10"), `holiday_dates` (danh sách `YYYY-MM-DD` phân tách dấu phẩy).
+   - Các khóa bắt buộc: `venue_name` ("Sân Trên Mây - CloudCourt"), `venue_phone`, `venue_address`, `bank_bin` (VD: "970436"), `bank_account_no`, `bank_account_name`, `open_time` ("05:00"), `close_time` ("23:00"), `warn_before_minutes` ("15"), `holiday_surcharge_pct` ("20"), `fixed_discount_pct` ("10"), `holiday_dates` (danh sách `YYYY-MM-DD` phân tách dấu phẩy).
 
 2. **`Users` (Tài khoản & Phân quyền):**
    - Cột: `user_id`, `full_name`, `username`, `password_hash`, `phone`, `role` (`OWNER` | `STAFF`), `is_active` (`TRUE` | `FALSE`), `created_at`

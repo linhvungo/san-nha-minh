@@ -649,6 +649,23 @@ test('Multi-device Data Version pingSync does 0 Sheet reads when idle and syncs 
   assert.equal(afterManualSheetEdit.ok, true);
   assert.equal(afterManualSheetEdit.data.changed, true);
   assert.notEqual(afterManualSheetEdit.data.dataVersion, ver2);
+
+  // Regression: updateSettings with include_sync: true must be 100% JSON-serializable (no circular settings reference!)
+  const updSettings = ctx.apiDispatcher('updateSettings', {
+    settings: {
+      venue_name: 'Sân Cầu Lông & Pickleball Minh An',
+      venue_phone: '0909123456',
+      open_time: '05:30',
+      close_time: '22:30'
+    },
+    include_sync: true
+  }, tokenA);
+  assert.equal(updSettings.ok, true);
+  const serialized = JSON.stringify(updSettings);
+  const parsed = JSON.parse(serialized);
+  assert.equal(parsed.data.venue_name, 'Sân Cầu Lông & Pickleball Minh An');
+  assert.equal(parsed.data.sync.settings.venue_name, 'Sân Cầu Lông & Pickleball Minh An');
+  assert.equal(parsed.data.sync.settings.open_time, '05:30');
 });
 
 

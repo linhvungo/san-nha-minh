@@ -653,28 +653,49 @@ function updateSettings_(payload) {
       'bank_account_name', 'open_time', 'close_time', 'warn_before_minutes',
       'holiday_surcharge_pct', 'fixed_discount_pct', 'holiday_dates'
     ];
-    var updates = payload.settings || payload;
-    var existing = readAllRows_(SHEET_NAMES.SETTINGS);
-    var existsMap = {};
-    for (var i = 0; i < existing.length; i++) {
-      existsMap[existing[i].setting_key] = true;
+    var updates = (payload && payload.settings) ? payload.settings : (payload || {});
+    if (updates.venue_name !== undefined && !String(updates.venue_name).trim()) {
+      throw new Error('Tên cụm sân không được để trống.');
     }
 
+    var sheet = getSheet_(SHEET_NAMES.SETTINGS);
+    var headerInfo = getHeaderMap_(sheet);
+    var keyIdx = headerInfo.map.setting_key;
+    var valIdx = headerInfo.map.setting_value;
+    var lastRow = sheet.getLastRow();
+    var allValues = lastRow >= 2 ? sheet.getRange(2, 1, lastRow - 1, headerInfo.lastCol).getValues() : [];
+    var rowIdxByKey = {};
+    for (var r = 0; r < allValues.length; r++) {
+      var kName = String(allValues[r][keyIdx] || '').trim();
+      if (kName) rowIdxByKey[kName] = r;
+    }
+
+    var dirtyMatrix = false;
+    var toAppend = [];
     for (var k = 0; k < allowedKeys.length; k++) {
       var key = allowedKeys[k];
       if (updates[key] === undefined) continue;
-      var val = String(updates[key]).trim();
+      var val = String(updates[key] === null ? '' : updates[key]).trim();
       if ((key === 'open_time' || key === 'close_time') && !/^\d{2}:\d{2}$/.test(val)) {
         throw new Error('Giờ mở/đóng cửa phải theo định dạng HH:mm.');
       }
-      if (existsMap[key]) {
-        updateRowByKey_(SHEET_NAMES.SETTINGS, 'setting_key', key, { setting_value: val });
+      if (rowIdxByKey[key] !== undefined) {
+        allValues[rowIdxByKey[key]][valIdx] = serializeCellValue_('setting_value', val);
+        dirtyMatrix = true;
       } else {
-        appendRowObject_(SHEET_NAMES.SETTINGS, { setting_key: key, setting_value: val, description: '' });
+        toAppend.push({ setting_key: key, setting_value: val, description: '' });
       }
     }
+
+    if (dirtyMatrix && allValues.length > 0) {
+      sheet.getRange(2, 1, allValues.length, headerInfo.lastCol).setValues(allValues);
+      invalidateSheetMemo_(SHEET_NAMES.SETTINGS);
+    }
+    if (toAppend.length > 0) {
+      appendRowsBatch_(SHEET_NAMES.SETTINGS, toAppend);
+    }
     invalidateCache_([CACHE_KEYS.SETTINGS]);
-    return getSettingsMap_();
+    return JSON.parse(JSON.stringify(getSettingsMap_()));
   });
 }
 

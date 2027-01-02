@@ -448,6 +448,19 @@ function updateBooking_(payload, user) {
     patch.payment_status = computePaymentStatus_(totalDue, paid);
 
     var updated = updateRowByKey_(SHEET_NAMES.BOOKINGS, 'booking_id', bookingId, patch);
+    if (timeChanged) {
+      var mmRows = readAllRows_(SHEET_NAMES.MATCHMAKING);
+      for (var m = 0; m < mmRows.length; m++) {
+        if (String(mmRows[m].booking_id) === bookingId) {
+          updateRowByKey_(SHEET_NAMES.MATCHMAKING, 'match_id', mmRows[m].match_id, {
+            court_id: courtId,
+            play_date: playDate,
+            start_time: startTime,
+            end_time: endTime
+          });
+        }
+      }
+    }
     var bookingsAfter = bookings.map(function (b) { return String(b.booking_id) === bookingId ? updated : b; });
     recalcCustomerStats_(existing.customer_id, bookingsAfter);
     return { booking: stripInternalFields_(updated) };

@@ -1,4 +1,4 @@
-# Hướng dẫn triển khai WebApp "Sân Nhà Mình" v1.0 lên Google Sheets
+# Hướng dẫn triển khai WebApp "Sân Trên Mây - CloudCourt" v1.0 lên Google Sheets
 
 Bộ mã nguồn trong thư mục này đã sẵn sàng triển khai thực tế (`clasp`-ready), không chứa placeholder.
 
@@ -31,9 +31,9 @@ Bộ mã nguồn trong thư mục này đã sẵn sàng triển khai thực tế
 ```bash
 npm install -g @google/clasp
 clasp login
-clasp create --type sheets --title "Sân Nhà Mình"
+clasp create --type sheets --title "Sân Trên Mây - CloudCourt"
 clasp push --force
-clasp deploy --description "San Nha Minh v1.0"
+clasp deploy --description "San Tren May - CloudCourt v1.0"
 ```
 
 ## Tài khoản đăng nhập mẫu

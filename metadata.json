@@ -1,5 +1,5 @@
 {
-  "name": "Sân Nhà Mình v1.0",
+  "name": "Sân Trên Mây - CloudCourt v1.0",
   "description": "Bộ mã nguồn Google Apps Script & Google Sheets quản lý sân cầu lông và pickleball.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]

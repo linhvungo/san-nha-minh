@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <base target="_top" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
-  <title>Sân Nhà Mình — Quản Lý Sân Cầu Lông &amp; Pickleball</title>
+  <title>Sân Trên Mây - CloudCourt — Quản Lý Sân Cầu Lông &amp; Pickleball</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
@@ -36,7 +36,7 @@
               <div class="inline-flex items-center justify-center w-11 h-11 rounded-xl btn-emerald shadow-sm mb-3">
                 <app-icon name="trophy" class="w-5 h-5"></app-icon>
               </div>
-              <h1 class="font-display text-2xl font-bold tracking-tight text-slate-900">{{ publicInfo.venue_name || 'Sân Nhà Mình' }}</h1>
+              <h1 class="font-display text-2xl font-bold tracking-tight text-slate-900">{{ publicInfo.venue_name || 'Sân Trên Mây - CloudCourt' }}</h1>
               <p class="mt-1 text-xs text-slate-500">Quản lý sân Cầu lông &amp; Pickleball tại quầy</p>
             </div>
 
@@ -105,11 +105,14 @@
       <div v-else class="min-h-screen flex">
         <!-- DESKTOP SIDEBAR -->
         <aside class="hidden md:flex md:flex-col md:w-56 md:fixed md:inset-y-0 bg-white border-r border-slate-200/80 z-30">
-          <div class="h-14 flex items-center gap-2.5 px-4 border-b border-slate-100 shrink-0">
+          <div class="min-h-14 py-2 flex items-center gap-2.5 px-3.5 border-b border-slate-100 shrink-0">
             <div class="w-8 h-8 rounded-xl btn-emerald flex items-center justify-center shrink-0 shadow-sm">
               <app-icon name="trophy" class="w-4 h-4"></app-icon>
             </div>
-            <span class="font-display font-bold text-base text-slate-900 truncate">{{ settings.venue_name || 'Sân Nhà Mình' }}</span>
+            <div class="min-w-0 leading-tight">
+              <div class="font-display font-bold text-[13.5px] text-slate-900 break-words">{{ venueNameParts.primary }}</div>
+              <div v-if="venueNameParts.secondary" class="text-[11px] font-semibold text-emerald-700 tracking-wide break-words mt-0.5">{{ venueNameParts.secondary }}</div>
+            </div>
           </div>
 
           <nav class="flex-1 overflow-y-auto px-2.5 py-3 space-y-1">
@@ -143,7 +146,7 @@
           </nav>
 
           <div class="p-3.5 border-t border-slate-100 text-xs text-slate-500">
-            <div class="font-semibold text-slate-800 truncate">{{ settings.venue_name || 'Sân Nhà Mình' }}</div>
+            <div class="font-semibold text-slate-800 leading-snug break-words">{{ settings.venue_name || 'Sân Trên Mây - CloudCourt' }}</div>
             <div class="mt-0.5 flex items-center gap-1.5 text-[11px] text-slate-400">
               <span>{{ user.role === 'OWNER' ? t('roleOwner') : t('roleStaff') }}</span>
               <span aria-hidden="true">·</span>
@@ -155,9 +158,12 @@
         <!-- CONTENT WRAPPER -->
         <div class="flex-1 flex flex-col min-w-0 md:pl-56">
           <!-- TOPBAR -->
-          <header class="sticky top-0 z-20 h-14 bg-white/95 backdrop-blur border-b border-slate-200/80 px-4 md:px-6 flex items-center justify-between gap-3 no-print">
-            <div class="flex items-center gap-3 min-w-0 flex-1">
-              <span class="md:hidden font-display font-bold text-base text-slate-900 truncate">{{ settings.venue_name || 'Sân Nhà Mình' }}</span>
+          <header class="sticky top-0 z-20 min-h-14 py-1.5 md:h-14 md:py-0 bg-white/95 backdrop-blur border-b border-slate-200/80 px-3 sm:px-4 md:px-6 flex items-center justify-between gap-2 sm:gap-3 no-print">
+            <div class="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
+              <div class="md:hidden min-w-0 leading-tight">
+                <div class="font-display font-bold text-[13.5px] text-slate-900 break-words">{{ venueNameParts.primary }}</div>
+                <div v-if="venueNameParts.secondary" class="text-[10.5px] font-semibold text-emerald-700 tracking-wide leading-tight">{{ venueNameParts.secondary }}</div>
+              </div>
               <button
                 type="button"
                 @click="openCommandPalette"
@@ -325,41 +331,33 @@
 
               <!-- 4 thẻ KPI giàu ngữ nghĩa -->
               <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
-                <div class="bg-white border border-slate-200/90 rounded-2xl p-3.5 flex items-center gap-3">
-                  <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0">
-                    <app-icon name="trophy" class="w-5 h-5"></app-icon>
+                <div class="bg-white border border-slate-200/90 rounded-2xl p-3 sm:p-3.5 grid grid-cols-[auto_1fr] items-center gap-x-2 sm:gap-x-3 gap-y-1.5 sm:gap-y-0">
+                  <div class="col-start-1 row-start-1 sm:row-end-3 w-7 h-7 sm:w-10 sm:h-10 rounded-lg sm:rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0">
+                    <app-icon name="trophy" class="w-4 h-4 sm:w-5 sm:h-5"></app-icon>
                   </div>
-                  <div>
-                    <div class="font-mono-num text-xl font-bold text-slate-900">{{ courtMap.kpis.playing_count }}/{{ activeCourts.length }}</div>
-                    <div class="text-xs text-slate-500">{{ t('kpiPlaying') }}</div>
-                  </div>
+                  <div class="col-start-1 col-end-3 row-start-2 sm:col-start-2 sm:col-end-3 sm:row-start-1 sm:row-end-2 sm:self-end font-mono-num text-lg sm:text-xl font-bold leading-tight text-slate-900">{{ courtMap.kpis.playing_count }}/{{ activeCourts.length }}</div>
+                  <div class="col-start-2 row-start-1 sm:row-start-2 sm:row-end-3 sm:self-start text-[11px] sm:text-xs leading-tight text-slate-500">{{ t('kpiPlaying') }}</div>
                 </div>
-                <div class="bg-white border border-slate-200/90 rounded-2xl p-3.5 flex items-center gap-3">
-                  <div class="w-10 h-10 rounded-xl bg-sky-50 text-sky-700 flex items-center justify-center shrink-0">
-                    <app-icon name="layout-grid" class="w-5 h-5"></app-icon>
+                <div class="bg-white border border-slate-200/90 rounded-2xl p-3 sm:p-3.5 grid grid-cols-[auto_1fr] items-center gap-x-2 sm:gap-x-3 gap-y-1.5 sm:gap-y-0">
+                  <div class="col-start-1 row-start-1 sm:row-end-3 w-7 h-7 sm:w-10 sm:h-10 rounded-lg sm:rounded-xl bg-sky-50 text-sky-700 flex items-center justify-center shrink-0">
+                    <app-icon name="layout-grid" class="w-4 h-4 sm:w-5 sm:h-5"></app-icon>
                   </div>
-                  <div>
-                    <div class="font-mono-num text-xl font-bold text-slate-900">{{ courtMap.kpis.empty_count }}</div>
-                    <div class="text-xs text-slate-500">sân trống ngay</div>
-                  </div>
+                  <div class="col-start-1 col-end-3 row-start-2 sm:col-start-2 sm:col-end-3 sm:row-start-1 sm:row-end-2 sm:self-end font-mono-num text-lg sm:text-xl font-bold leading-tight text-slate-900">{{ courtMap.kpis.empty_count }}</div>
+                  <div class="col-start-2 row-start-1 sm:row-start-2 sm:row-end-3 sm:self-start text-[11px] sm:text-xs leading-tight text-slate-500">sân trống ngay</div>
                 </div>
-                <div class="bg-white border border-slate-200/90 rounded-2xl p-3.5 flex items-center gap-3">
-                  <div class="w-10 h-10 rounded-xl bg-violet-50 text-violet-700 flex items-center justify-center shrink-0">
-                    <app-icon name="calendar" class="w-5 h-5"></app-icon>
+                <div class="bg-white border border-slate-200/90 rounded-2xl p-3 sm:p-3.5 grid grid-cols-[auto_1fr] items-center gap-x-2 sm:gap-x-3 gap-y-1.5 sm:gap-y-0">
+                  <div class="col-start-1 row-start-1 sm:row-end-3 w-7 h-7 sm:w-10 sm:h-10 rounded-lg sm:rounded-xl bg-violet-50 text-violet-700 flex items-center justify-center shrink-0">
+                    <app-icon name="calendar" class="w-4 h-4 sm:w-5 sm:h-5"></app-icon>
                   </div>
-                  <div>
-                    <div class="font-mono-num text-xl font-bold text-slate-900">{{ courtMap.kpis.total_sessions_today }}</div>
-                    <div class="text-xs text-slate-500">lượt hôm nay</div>
-                  </div>
+                  <div class="col-start-1 col-end-3 row-start-2 sm:col-start-2 sm:col-end-3 sm:row-start-1 sm:row-end-2 sm:self-end font-mono-num text-lg sm:text-xl font-bold leading-tight text-slate-900">{{ courtMap.kpis.total_sessions_today }}</div>
+                  <div class="col-start-2 row-start-1 sm:row-start-2 sm:row-end-3 sm:self-start text-[11px] sm:text-xs leading-tight text-slate-500">lượt hôm nay</div>
                 </div>
-                <div class="bg-white border border-slate-200/90 rounded-2xl p-3.5 flex items-center gap-3">
-                  <div class="w-10 h-10 rounded-xl bg-amber-50 text-amber-700 flex items-center justify-center shrink-0">
-                    <app-icon name="wallet" class="w-5 h-5"></app-icon>
+                <div class="bg-white border border-slate-200/90 rounded-2xl p-3 sm:p-3.5 grid grid-cols-[auto_1fr] items-center gap-x-2 sm:gap-x-3 gap-y-1.5 sm:gap-y-0">
+                  <div class="col-start-1 row-start-1 sm:row-end-3 w-7 h-7 sm:w-10 sm:h-10 rounded-lg sm:rounded-xl bg-amber-50 text-amber-700 flex items-center justify-center shrink-0">
+                    <app-icon name="wallet" class="w-4 h-4 sm:w-5 sm:h-5"></app-icon>
                   </div>
-                  <div class="min-w-0">
-                    <div class="font-mono-num text-xl font-bold text-slate-900 truncate">{{ formatVnd(courtMap.kpis.collected_today) }}</div>
-                    <div class="text-xs text-slate-500">đã thu hôm nay</div>
-                  </div>
+                  <div class="col-start-1 col-end-3 row-start-2 sm:col-start-2 sm:col-end-3 sm:row-start-1 sm:row-end-2 sm:self-end font-mono-num text-[15px] sm:text-lg xl:text-xl font-bold leading-tight text-slate-900 whitespace-nowrap">{{ formatVnd(courtMap.kpis.collected_today) }}</div>
+                  <div class="col-start-2 row-start-1 sm:row-start-2 sm:row-end-3 sm:self-start text-[11px] sm:text-xs leading-tight text-slate-500">đã thu hôm nay</div>
                 </div>
               </div>
 
@@ -626,14 +624,6 @@
               <div v-if="scheduleMode === 'day'" class="bg-white border border-slate-200/90 rounded-2xl overflow-hidden">
                 <div class="timeline-grid-wrapper">
                   <div class="relative min-w-[780px]">
-                    <div
-                      v-if="scheduleDate === todayStr && timelineNowTopPx !== null"
-                      class="timeline-now-line"
-                      :style="{ top: (timelineNowTopPx + 44) + 'px' }"
-                    >
-                      <span class="timeline-now-dot"></span>
-                    </div>
-
                     <div class="flex sticky top-0 z-30 bg-white border-b border-slate-200 h-11">
                       <div class="w-16 shrink-0 border-r border-slate-200 text-[11px] font-medium text-slate-400 flex items-center justify-center">Giờ</div>
                       <div
@@ -647,11 +637,20 @@
                     </div>
 
                     <div class="flex relative">
+                      <!-- Vạch đỏ thời gian thực đặt trực tiếp trong thân lưới (khớp 100% tọa độ 40px/30p) -->
+                      <div
+                        v-if="scheduleDate === todayStr && timelineNowTopPx !== null"
+                        class="timeline-now-line"
+                        :style="{ top: timelineNowTopPx + 'px' }"
+                      >
+                        <span class="timeline-now-dot"></span>
+                      </div>
+
                       <div class="w-16 shrink-0 border-r border-slate-200 bg-slate-50/70">
                         <div
                           v-for="slot in timelineSlots"
                           :key="slot"
-                          class="h-10 border-b border-slate-100 pr-2 flex items-start justify-end pt-0.5 text-[11px] font-mono-num text-slate-400"
+                          class="timeline-slot-cell border-b border-slate-100 pr-2 flex items-start justify-end pt-0.5 text-[11px] font-mono-num text-slate-400"
                         >{{ slot }}</div>
                       </div>
 
@@ -665,23 +664,28 @@
                           :key="slot"
                           @click="openNewBookingModal({ court_id: ct.court_id, play_date: scheduleDate, start_time: slot })"
                           @dragover.prevent="onDragOverCell(ct.court_id, slot)"
-                          @dragleave="dragOverKey = ''"
                           @drop.prevent="onDropCell(ct.court_id, scheduleDate, slot)"
                           :class="[
-                            'h-10 border-b border-slate-100 cursor-pointer transition-colors hover:bg-emerald-50/50',
+                            'timeline-slot-cell border-b border-slate-100 cursor-pointer transition-colors hover:bg-emerald-50/50',
                             isPeakSlot(ct.sport_type, scheduleDate, slot) ? 'timeline-slot-peak' : '',
-                            dragOverKey === (ct.court_id + '_' + slot) ? 'timeline-drop-over' : ''
+                            isSlotInDragPreview(ct.court_id, slot) ? 'timeline-drop-over' : ''
                           ]"
                         ></div>
 
                         <div
                           v-for="bk in getDayCourtBookings(ct.court_id)"
                           :key="bk.booking_id"
-                          draggable="true"
+                          :draggable="bk.status !== 'COMPLETED'"
                           @dragstart="onDragStartBooking(bk, $event)"
+                          @dragend="onDragEndBooking"
                           @click.stop="openBookingDetail(bk.booking_id, 'summary')"
                           :style="getTimelineEventStyle(bk)"
-                          :class="['timeline-event border', getTimelineEventClass(bk)]"
+                          :class="[
+                            'timeline-event border',
+                            getTimelineEventClass(bk),
+                            draggedBooking ? 'pointer-events-none' : '',
+                            draggedBooking && draggedBooking.booking_id === bk.booking_id ? 'opacity-45' : ''
+                          ]"
                         >
                           <div class="font-bold truncate flex items-center justify-between gap-1">
                             <span class="truncate">{{ bk.customer_name }}</span>
@@ -705,14 +709,20 @@
                         <div class="text-[11px] font-mono-num text-slate-500">{{ formatShortDate(wd.date) }}</div>
                       </div>
                       <div
-                        class="p-2 space-y-2 flex-1 cursor-pointer"
+                        :class="['p-2 space-y-2 flex-1 cursor-pointer transition-colors', dragOverWeekDate === wd.date ? 'bg-emerald-50/70' : '']"
                         @click.self="openNewBookingModal({ play_date: wd.date, court_id: scheduleCourtFilter || '' })"
+                        @dragover.prevent="dragOverWeekDate = wd.date"
+                        @dragleave="dragOverWeekDate = ''"
+                        @drop.prevent="onDropWeekDay(wd.date)"
                       >
                         <div
                           v-for="bk in getWeekDayBookings(wd.date)"
                           :key="bk.booking_id"
+                          :draggable="bk.status !== 'COMPLETED'"
+                          @dragstart="onDragStartBooking(bk, $event)"
+                          @dragend="onDragEndBooking"
                           @click.stop="openBookingDetail(bk.booking_id, 'summary')"
-                          :class="['p-2 rounded-xl border cursor-pointer text-xs transition-transform hover:-translate-y-0.5', getTimelineEventClass(bk)]"
+                          :class="['p-2 rounded-xl border cursor-pointer text-xs transition-transform hover:-translate-y-0.5', getTimelineEventClass(bk), draggedBooking && draggedBooking.booking_id === bk.booking_id ? 'opacity-45' : '']"
                         >
                           <div class="font-bold truncate">{{ bk.customer_name }}</div>
                           <div class="font-mono-num text-[11px] opacity-90 mt-0.5">{{ bk.start_time }} - {{ bk.end_time }}</div>
@@ -899,8 +909,17 @@
                       <button type="button" @click="posPayMethod = 'TRANSFER'" :class="['h-9 rounded-xl border text-xs font-semibold cursor-pointer', posPayMethod === 'TRANSFER' ? 'bg-emerald-50 border-emerald-600 text-emerald-800' : 'border-slate-200 text-slate-600']">Chuyển khoản</button>
                     </div>
 
-                    <div v-if="posPayMethod === 'TRANSFER' && posCartTotal > 0" class="text-center p-2 bg-slate-50 rounded-xl border border-slate-200">
-                      <img :src="buildQrUrl(posCartTotal, 'Ban le tai quay')" alt="VietQR" class="w-36 mx-auto rounded" />
+                    <div v-if="posPayMethod === 'TRANSFER' && posCartTotal > 0" class="text-center p-3 bg-white rounded-2xl border border-slate-200 shadow-sm space-y-1.5">
+                      <img
+                        v-if="settings.bank_bin && settings.bank_account_no"
+                        :src="buildQrUrl(posCartTotal, 'Ban le tai quay')"
+                        @click="openQrZoom(buildQrUrl(posCartTotal, 'Ban le tai quay'), posCartTotal, 'Bán lẻ tại quầy')"
+                        alt="VietQR"
+                        title="Chạm để phóng to mã QR"
+                        class="w-64 max-w-full mx-auto rounded-xl cursor-zoom-in"
+                      />
+                      <p v-else class="py-4 text-xs text-slate-500">Nhập ngân hàng &amp; số tài khoản trong Cài đặt để hiện mã QR.</p>
+                      <div v-if="settings.bank_bin && settings.bank_account_no" class="text-[11px] text-slate-500">Chạm vào mã QR để phóng to cho khách quét</div>
                     </div>
 
                     <button type="button" @click="posCart = []" class="w-full h-9 rounded-xl border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-slate-700 cursor-pointer">
@@ -1119,20 +1138,20 @@
               </div>
 
               <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
-                <div class="bg-white border border-slate-200/90 rounded-2xl p-4">
-                  <div class="font-mono-num text-xl font-bold text-emerald-700">{{ formatVnd(computedFinance.summary.total_income) }}</div>
+                <div class="bg-white border border-slate-200/90 rounded-2xl p-3 sm:p-4 min-w-0">
+                  <div class="font-mono-num text-[15px] sm:text-xl font-bold leading-tight text-emerald-700 break-words">{{ formatVnd(computedFinance.summary.total_income) }}</div>
                   <div class="text-xs text-slate-500 mt-0.5">đã thu</div>
                 </div>
-                <div class="bg-white border border-slate-200/90 rounded-2xl p-4">
-                  <div class="font-mono-num text-xl font-bold text-red-600">{{ formatVnd(computedFinance.summary.total_expense) }}</div>
+                <div class="bg-white border border-slate-200/90 rounded-2xl p-3 sm:p-4 min-w-0">
+                  <div class="font-mono-num text-[15px] sm:text-xl font-bold leading-tight text-red-600 break-words">{{ formatVnd(computedFinance.summary.total_expense) }}</div>
                   <div class="text-xs text-slate-500 mt-0.5">đã chi</div>
                 </div>
-                <div class="bg-white border border-slate-200/90 rounded-2xl p-4">
-                  <div class="font-mono-num text-xl font-bold text-slate-900">{{ formatVnd(computedFinance.summary.net_balance) }}</div>
+                <div class="bg-white border border-slate-200/90 rounded-2xl p-3 sm:p-4 min-w-0">
+                  <div class="font-mono-num text-[15px] sm:text-xl font-bold leading-tight text-slate-900 break-words">{{ formatVnd(computedFinance.summary.net_balance) }}</div>
                   <div class="text-xs text-slate-500 mt-0.5">còn lại</div>
                 </div>
-                <div class="bg-white border border-slate-200/90 rounded-2xl p-4">
-                  <div class="font-mono-num text-xl font-bold text-slate-900">{{ formatVnd(computedFinance.summary.transfer_income) }}</div>
+                <div class="bg-white border border-slate-200/90 rounded-2xl p-3 sm:p-4 min-w-0">
+                  <div class="font-mono-num text-[15px] sm:text-xl font-bold leading-tight text-slate-900 break-words">{{ formatVnd(computedFinance.summary.transfer_income) }}</div>
                   <div class="text-xs text-slate-500 mt-0.5">thu chuyển khoản · TM {{ formatCompactVnd(computedFinance.summary.cash_income) }}</div>
                 </div>
               </div>
@@ -1213,28 +1232,28 @@
               </div>
 
               <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
-                <div class="bg-white border border-slate-200/90 rounded-2xl p-4">
+                <div class="bg-white border border-slate-200/90 rounded-2xl p-3 sm:p-4 min-w-0">
                   <div class="text-xs text-slate-500">Doanh thu</div>
-                  <div class="mt-1 font-mono-num text-xl font-bold text-slate-900">{{ formatVnd(reportData.kpis.total_revenue) }}</div>
+                  <div class="mt-1 font-mono-num text-[15px] sm:text-xl font-bold leading-tight text-slate-900 break-words">{{ formatVnd(reportData.kpis.total_revenue) }}</div>
                   <div class="text-[11px] font-mono-num text-slate-500 mt-1">
                     Sân {{ formatCompactVnd(reportData.kpis.court_revenue) }}, nước {{ formatCompactVnd(reportData.kpis.items_revenue) }}
                   </div>
                 </div>
-                <div class="bg-white border border-slate-200/90 rounded-2xl p-4">
+                <div class="bg-white border border-slate-200/90 rounded-2xl p-3 sm:p-4 min-w-0">
                   <div class="text-xs text-slate-500">Tỷ lệ lấp sân</div>
-                  <div class="mt-1 font-mono-num text-xl font-bold text-emerald-700">{{ reportData.kpis.occupancy_pct }}%</div>
+                  <div class="mt-1 font-mono-num text-[15px] sm:text-xl font-bold leading-tight text-emerald-700">{{ reportData.kpis.occupancy_pct }}%</div>
                   <div class="text-[11px] font-mono-num text-slate-500 mt-1">{{ reportData.kpis.booked_hours }} giờ có khách</div>
                 </div>
-                <div class="bg-white border border-slate-200/90 rounded-2xl p-4">
+                <div class="bg-white border border-slate-200/90 rounded-2xl p-3 sm:p-4 min-w-0">
                   <div class="text-xs text-slate-500">Sau chi phí</div>
-                  <div class="mt-1 font-mono-num text-xl font-bold" :class="reportData.kpis.net_profit >= 0 ? 'text-emerald-700' : 'text-red-600'">
+                  <div class="mt-1 font-mono-num text-[15px] sm:text-xl font-bold leading-tight break-words" :class="reportData.kpis.net_profit >= 0 ? 'text-emerald-700' : 'text-red-600'">
                     {{ formatVnd(reportData.kpis.net_profit) }}
                   </div>
                   <div class="text-[11px] font-mono-num text-slate-500 mt-1">Chi phí {{ formatCompactVnd(reportData.kpis.total_expense) }}</div>
                 </div>
-                <div class="bg-white border border-slate-200/90 rounded-2xl p-4">
+                <div class="bg-white border border-slate-200/90 rounded-2xl p-3 sm:p-4 min-w-0">
                   <div class="text-xs text-slate-500">Khách còn nợ</div>
-                  <div class="mt-1 font-mono-num text-xl font-bold text-red-600">{{ formatVnd(reportData.kpis.total_debt) }}</div>
+                  <div class="mt-1 font-mono-num text-[15px] sm:text-xl font-bold leading-tight text-red-600 break-words">{{ formatVnd(reportData.kpis.total_debt) }}</div>
                   <div class="text-[11px] text-slate-500 mt-1">{{ reportData.kpis.cancelled_count || 0 }} lượt hủy hoặc không tới</div>
                 </div>
               </div>
@@ -1350,9 +1369,100 @@
                     <label class="block text-xs font-medium text-slate-600 mb-1">Địa chỉ</label>
                     <input v-model.trim="settingsForm.venue_address" type="text" class="w-full h-10 px-3 text-sm border border-slate-300 rounded-xl" />
                   </div>
-                  <div>
-                    <label class="block text-xs font-medium text-slate-600 mb-1">Ngân hàng (Mã BIN hoặc VCB, TCB, MB...)</label>
-                    <input v-model.trim="settingsForm.bank_bin" type="text" placeholder="970436" class="w-full h-10 px-3 text-sm border border-slate-300 rounded-xl font-mono-num" />
+                  <div class="relative">
+                    <label class="block text-xs font-medium text-slate-600 mb-1">Ngân hàng nhận chuyển khoản ({{ bankCatalog.length }} ngân hàng VietQR)</label>
+                    <button
+                      type="button"
+                      @click="toggleBankDropdown"
+                      class="w-full h-10 px-3 text-sm border border-slate-300 rounded-xl bg-white hover:border-emerald-500 flex items-center justify-between gap-2 text-left cursor-pointer"
+                    >
+                      <span v-if="selectedBankInfo" class="flex items-center gap-2 min-w-0">
+                        <span class="px-1.5 py-0.5 rounded bg-emerald-50 border border-emerald-200 text-emerald-800 font-mono-num text-[11px] font-bold shrink-0">{{ selectedBankInfo.code }}</span>
+                        <span class="font-semibold text-slate-900 truncate">{{ selectedBankInfo.shortName }}</span>
+                        <span class="text-xs text-slate-400 truncate hidden sm:inline">— {{ selectedBankInfo.fullName }}</span>
+                      </span>
+                      <span v-else-if="settingsForm.bank_bin" class="font-mono-num font-semibold text-slate-800 truncate">
+                        Mã tùy chỉnh: {{ settingsForm.bank_bin }}
+                      </span>
+                      <span v-else class="text-slate-400">Chọn ngân hàng...</span>
+                      <span class="text-slate-400 text-xs shrink-0">▾</span>
+                    </button>
+
+                    <!-- Popover chọn 50 ngân hàng có tìm kiếm + Top phổ biến 1 chạm -->
+                    <div
+                      v-if="bankPicker.open"
+                      class="absolute left-0 right-0 sm:w-[440px] mt-1.5 bg-white border border-slate-200 rounded-2xl shadow-2xl z-40 p-3 space-y-2.5"
+                    >
+                      <div class="flex items-center gap-2 px-2.5 h-9 rounded-xl border border-slate-200 bg-slate-50">
+                        <app-icon name="search" class="w-3.5 h-3.5 text-slate-400 shrink-0"></app-icon>
+                        <input
+                          ref="bankSearchInput"
+                          v-model.trim="bankPicker.query"
+                          type="text"
+                          placeholder="Tìm tên ngân hàng, viết tắt (MB, VCB, TCB...) hoặc mã BIN..."
+                          class="flex-1 text-xs bg-transparent outline-none"
+                        />
+                        <button v-if="bankPicker.query" type="button" @click="bankPicker.query = ''" class="text-slate-400 hover:text-slate-600 cursor-pointer">
+                          <app-icon name="x" class="w-3.5 h-3.5"></app-icon>
+                        </button>
+                      </div>
+
+                      <!-- Top ngân hàng phổ biến chọn 1 chạm -->
+                      <div v-if="!bankPicker.query" class="space-y-1">
+                        <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400 px-1">Phổ biến nhất</div>
+                        <div class="flex flex-wrap gap-1.5">
+                          <button
+                            v-for="tb in popularBanks"
+                            :key="'top_' + tb.bin"
+                            type="button"
+                            @click="selectBankOption(tb)"
+                            :class="[
+                              'px-2.5 py-1 rounded-lg border text-xs font-semibold cursor-pointer transition-colors',
+                              isBankSelected(tb) ? 'btn-emerald border-transparent' : 'bg-slate-50 border-slate-200 text-slate-700 hover:border-emerald-500 hover:bg-emerald-50/50'
+                            ]"
+                          >{{ tb.shortName }}</button>
+                        </div>
+                      </div>
+
+                      <!-- Danh sách đầy đủ 50 ngân hàng -->
+                      <div class="max-h-60 overflow-y-auto divide-y divide-slate-100 border border-slate-100 rounded-xl">
+                        <button
+                          v-for="bk in filteredBankCatalog"
+                          :key="bk.bin + '_' + bk.code"
+                          type="button"
+                          @click="selectBankOption(bk)"
+                          :class="[
+                            'w-full px-3 py-2 text-left flex items-center justify-between gap-2 hover:bg-emerald-50/60 cursor-pointer text-xs',
+                            isBankSelected(bk) ? 'bg-emerald-50/80' : ''
+                          ]"
+                        >
+                          <div class="flex items-center gap-2 min-w-0">
+                            <span class="w-14 text-center px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 font-mono-num text-[10px] font-bold shrink-0 truncate">{{ bk.code }}</span>
+                            <div class="min-w-0">
+                              <div class="font-bold text-slate-900 truncate">{{ bk.shortName }}</div>
+                              <div class="text-[11px] text-slate-500 truncate">{{ bk.fullName }}</div>
+                            </div>
+                          </div>
+                          <span class="font-mono-num text-[11px] text-slate-400 shrink-0">{{ bk.bin }}</span>
+                        </button>
+                        <div v-if="filteredBankCatalog.length === 0" class="py-6 text-center text-xs text-slate-400">
+                          Không tìm thấy ngân hàng khớp từ khóa. Bạn có thể nhập mã BIN trực tiếp ở ô bên dưới.
+                        </div>
+                      </div>
+
+                      <!-- Nhập mã BIN tùy chỉnh dự phòng & Đóng -->
+                      <div class="pt-1.5 border-t border-slate-100 flex items-center justify-between gap-2">
+                        <input
+                          v-model.trim="settingsForm.bank_bin"
+                          type="text"
+                          placeholder="Hoặc tự nhập mã BIN khác..."
+                          class="flex-1 h-8 px-2.5 text-xs border border-slate-200 rounded-lg font-mono-num"
+                        />
+                        <button type="button" @click="bankPicker.open = false" class="h-8 px-3 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-700 cursor-pointer">
+                          Xong
+                        </button>
+                      </div>
+                    </div>
                   </div>
                   <div>
                     <label class="block text-xs font-medium text-slate-600 mb-1">Số tài khoản</label>
@@ -1395,7 +1505,13 @@
                 </div>
                 <div class="lg:col-span-4 bg-white border border-slate-200/90 rounded-2xl p-5 text-center space-y-3">
                   <h3 class="font-display font-bold text-sm text-slate-900">Xem trước mã VietQR</h3>
-                  <img v-if="settingsForm.bank_bin && settingsForm.bank_account_no" :src="buildPreviewSettingsQr()" alt="VietQR Preview" class="w-52 mx-auto rounded-xl border border-slate-100" />
+                  <img
+                    v-if="settingsForm.bank_bin && settingsForm.bank_account_no"
+                    :src="buildPreviewSettingsQr()"
+                    @click="openQrZoom(buildPreviewSettingsQr(), 100000, 'Xem trước VietQR')"
+                    alt="VietQR Preview"
+                    class="w-72 max-w-full mx-auto rounded-xl border border-slate-100 cursor-zoom-in"
+                  />
                   <p v-else class="py-10 text-xs text-slate-400">Nhập mã ngân hàng &amp; số tài khoản để hiện mã QR tự động khi thu tiền.</p>
                 </div>
               </form>
@@ -1595,7 +1711,7 @@
         </nav>
 
         <!-- MOBILE "MỤC KHÁC" BOTTOM SHEET -->
-        <div v-if="showMobileMore" class="md:hidden fixed inset-0 z-50 bg-black/40 flex items-end" @click.self="showMobileMore = false">
+        <div v-if="showMobileMore" class="md:hidden fixed inset-0 z-50 bg-black/40 flex items-end">
           <div class="w-full bg-white rounded-t-2xl p-4 space-y-1.5 max-h-[82vh] overflow-y-auto">
             <div class="flex items-center justify-between pb-2.5 mb-1 border-b border-slate-100">
               <span class="font-display font-bold text-sm">{{ user.full_name }}</span>
@@ -1613,7 +1729,7 @@
       </div>
 
       <!-- ============ MODAL HỢP NHẤT: ĐẶT SÂN (MỘT BUỔI | CỐ ĐỊNH HÀNG TUẦN) / SỬA LƯỢT ĐẶT ============ -->
-      <div v-if="bookingModal.open" class="fixed inset-0 z-50 bg-black/45 flex items-center justify-center p-3 sm:p-4" @click.self="bookingModal.open = false">
+      <div v-if="bookingModal.open" class="fixed inset-0 z-50 bg-black/45 flex items-center justify-center p-3 sm:p-4">
         <div class="snm-modal-card w-full max-w-2xl bg-white rounded-2xl border border-slate-200 max-h-[93vh] overflow-y-auto shadow-2xl">
           <div class="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between sticky top-0 bg-white z-10">
             <h3 class="font-display font-bold text-base text-slate-900">{{ bookingModal.editBookingId ? 'Sửa lượt đặt sân' : 'Đặt sân' }}</h3>
@@ -1814,8 +1930,22 @@
                 </div>
               </div>
 
-              <div v-if="!bookingModal.editBookingId && bookingModal.form.deposit_amount > 0 && bookingModal.form.deposit_method === 'TRANSFER'" class="text-center p-2 bg-slate-50 border border-slate-200 rounded-xl">
-                <img :src="buildQrUrl(bookingModal.form.deposit_amount, 'Coc ' + (bookingModal.form.customer_name || 'dat san'))" alt="VietQR Cọc" class="w-36 mx-auto rounded" />
+              <div v-if="!bookingModal.editBookingId && bookingModal.form.deposit_amount > 0 && bookingModal.form.deposit_method === 'TRANSFER'" class="p-4 bg-slate-50 border border-slate-200 rounded-2xl flex flex-col items-center text-center gap-2">
+                <div v-if="settings.bank_bin && settings.bank_account_no" class="bg-white p-2.5 rounded-2xl border border-slate-200/80 shadow-sm">
+                  <img
+                    :src="buildQrUrl(bookingModal.form.deposit_amount, 'Coc ' + (bookingModal.form.customer_name || 'dat san'))"
+                    @click="openQrZoom(buildQrUrl(bookingModal.form.deposit_amount, 'Coc ' + (bookingModal.form.customer_name || 'dat san')), bookingModal.form.deposit_amount, 'Tiền cọc · ' + (bookingModal.form.customer_name || 'Đặt sân'))"
+                    alt="VietQR Cọc"
+                    title="Chạm để phóng to mã QR"
+                    class="w-64 sm:w-72 max-w-full mx-auto rounded-xl cursor-zoom-in"
+                  />
+                </div>
+                <p v-else class="text-xs text-slate-500">Nhập ngân hàng &amp; số tài khoản trong Cài đặt để hiện mã QR.</p>
+                <div v-if="settings.bank_bin && settings.bank_account_no" class="text-xs text-slate-600">
+                  <span class="font-bold text-slate-900">{{ settings.bank_account_name }}</span>
+                  <span class="font-mono-num"> · {{ settings.bank_account_no }} ({{ getBankShortLabel(settings.bank_bin) }})</span>
+                  <div class="text-[11px] text-emerald-700 font-medium mt-0.5">Chạm vào mã QR để phóng to toàn màn hình</div>
+                </div>
               </div>
 
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -1853,7 +1983,7 @@
       </div>
 
       <!-- ============ MODAL: CHI TIẾT SÂN / GỌI NƯỚC ICON / THU TIỀN STEPPER ============ -->
-      <div v-if="detailModal.open && detailModal.data" class="fixed inset-0 z-50 bg-black/45 flex items-center justify-center p-3 sm:p-4" @click.self="detailModal.open = false">
+      <div v-if="detailModal.open && detailModal.data" class="fixed inset-0 z-50 bg-black/45 flex items-center justify-center p-3 sm:p-4">
         <div class="snm-modal-card w-full max-w-2xl bg-white rounded-2xl border border-slate-200 max-h-[92vh] overflow-y-auto shadow-2xl">
           <!-- Header có thumbnail mặt sân -->
           <div class="px-5 py-4 border-b border-slate-100 flex items-start justify-between gap-3 sticky top-0 bg-white z-10">
@@ -2107,9 +2237,22 @@
               <span class="font-mono-num text-lg font-bold text-emerald-800">{{ formatVnd(detailModal.cashGiven - detailModal.payAmount) }}</span>
             </div>
 
-            <div v-if="detailModal.method === 'TRANSFER' && detailModal.payAmount > 0" class="p-3 bg-slate-50 border border-slate-200 rounded-xl text-center">
-              <img v-if="settings.bank_bin && settings.bank_account_no" :src="buildQrUrl(detailModal.payAmount, detailModal.data.court_name + ' ' + detailModal.data.booking.customer_name)" alt="VietQR" class="w-44 mx-auto rounded-lg" />
+            <div v-if="detailModal.method === 'TRANSFER' && detailModal.payAmount > 0" class="p-4 bg-slate-50 border border-slate-200 rounded-2xl flex flex-col items-center text-center gap-2">
+              <div v-if="settings.bank_bin && settings.bank_account_no" class="bg-white p-2.5 rounded-2xl border border-slate-200/80 shadow-sm">
+                <img
+                  :src="buildQrUrl(detailModal.payAmount, detailModal.data.court_name + ' ' + detailModal.data.booking.customer_name)"
+                  @click="openQrZoom(buildQrUrl(detailModal.payAmount, detailModal.data.court_name + ' ' + detailModal.data.booking.customer_name), detailModal.payAmount, detailModal.data.court_name + ' · ' + detailModal.data.booking.customer_name)"
+                  alt="VietQR"
+                  title="Chạm để phóng to mã QR"
+                  class="w-64 sm:w-72 max-w-full mx-auto rounded-xl cursor-zoom-in"
+                />
+              </div>
               <p v-else class="text-xs text-slate-500">Muốn hiện mã QR, nhập ngân hàng và số tài khoản trong Cài đặt.</p>
+              <div v-if="settings.bank_bin && settings.bank_account_no" class="text-xs text-slate-600">
+                <span class="font-bold text-slate-900">{{ settings.bank_account_name }}</span>
+                <span class="font-mono-num"> · {{ settings.bank_account_no }} ({{ settings.bank_bin }})</span>
+                <div class="text-[11px] text-emerald-700 font-medium mt-0.5">Chạm vào mã QR để phóng to toàn màn hình</div>
+              </div>
             </div>
 
             <label class="inline-flex items-center gap-2 text-xs font-semibold text-slate-800 cursor-pointer">
@@ -2135,7 +2278,7 @@
       </div>
 
       <!-- ============ MODAL: TẠO KÈO GHÉP MỚI ============ -->
-      <div v-if="matchModal.open" class="fixed inset-0 z-50 bg-black/45 flex items-center justify-center p-4" @click.self="matchModal.open = false">
+      <div v-if="matchModal.open" class="fixed inset-0 z-50 bg-black/45 flex items-center justify-center p-4">
         <div class="snm-modal-card w-full max-w-md bg-white rounded-2xl border border-slate-200 p-5 shadow-2xl">
           <div class="flex items-center justify-between mb-4">
             <h3 class="font-display font-bold text-base">Tạo kèo ghép người chơi</h3>
@@ -2179,7 +2322,7 @@
       </div>
 
       <!-- ============ MODAL: CHI TIẾT KÈO & THÊM NGƯỜI TRỰC TIẾP ============ -->
-      <div v-if="selectedMatch" class="fixed inset-0 z-50 bg-black/45 flex items-center justify-center p-4" @click.self="selectedMatch = null">
+      <div v-if="selectedMatch" class="fixed inset-0 z-50 bg-black/45 flex items-center justify-center p-4">
         <div class="snm-modal-card w-full max-w-lg bg-white rounded-2xl border border-slate-200 p-5 space-y-4 shadow-2xl">
           <div class="flex items-start justify-between">
             <div>
@@ -2259,7 +2402,7 @@
       </div>
 
       <!-- ============ SLIDE-OVER DRAWER BÊN PHẢI: HỒ SƠ KHÁCH HÀNG ============ -->
-      <div v-if="customerModal.open && customerModal.data" class="fixed inset-0 z-50 bg-black/40 flex justify-end" @click.self="customerModal.open = false">
+      <div v-if="customerModal.open && customerModal.data" class="fixed inset-0 z-50 bg-black/40 flex justify-end">
         <div class="snm-drawer-panel w-full max-w-md bg-white h-full shadow-2xl border-l border-slate-200 flex flex-col">
           <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
             <span class="font-display font-bold text-sm text-slate-900">{{ customerModal.data.customer.customer_name }}</span>
@@ -2384,7 +2527,7 @@
       </div>
 
       <!-- ============ POPUP THU NỢ FIFO KHÁCH HÀNG ============ -->
-      <div v-if="customerModal.open && customerModal.debtPopup && customerModal.data" class="fixed inset-0 z-[60] bg-black/45 flex items-center justify-center p-4" @click.self="customerModal.debtPopup = false">
+      <div v-if="customerModal.open && customerModal.debtPopup && customerModal.data" class="fixed inset-0 z-[60] bg-black/45 flex items-center justify-center p-4">
         <div class="snm-modal-card w-full max-w-sm bg-white rounded-2xl border border-slate-200 p-5 space-y-4 shadow-2xl">
           <div class="flex items-center justify-between">
             <h3 class="font-display font-bold text-base">Thu nợ: {{ customerModal.data.customer.customer_name }}</h3>
@@ -2398,8 +2541,17 @@
             <button type="button" @click="customerModal.payMethod = 'CASH'" :class="['h-9 rounded-xl border text-xs font-semibold cursor-pointer', customerModal.payMethod === 'CASH' ? 'bg-emerald-50 border-emerald-600 text-emerald-800' : 'border-slate-200 text-slate-600']">Tiền mặt</button>
             <button type="button" @click="customerModal.payMethod = 'TRANSFER'" :class="['h-9 rounded-xl border text-xs font-semibold cursor-pointer', customerModal.payMethod === 'TRANSFER' ? 'bg-emerald-50 border-emerald-600 text-emerald-800' : 'border-slate-200 text-slate-600']">Chuyển khoản</button>
           </div>
-          <div v-if="customerModal.payMethod === 'TRANSFER' && customerModal.payAmount > 0" class="text-center p-2 bg-slate-50 rounded-xl border border-slate-200">
-            <img :src="buildQrUrl(customerModal.payAmount, 'Tra no ' + customerModal.data.customer.customer_name)" alt="VietQR Trả nợ" class="w-36 mx-auto rounded" />
+          <div v-if="customerModal.payMethod === 'TRANSFER' && customerModal.payAmount > 0" class="text-center p-3 bg-slate-50 rounded-2xl border border-slate-200 space-y-1.5">
+            <img
+              v-if="settings.bank_bin && settings.bank_account_no"
+              :src="buildQrUrl(customerModal.payAmount, 'Tra no ' + customerModal.data.customer.customer_name)"
+              @click="openQrZoom(buildQrUrl(customerModal.payAmount, 'Tra no ' + customerModal.data.customer.customer_name), customerModal.payAmount, 'Thu nợ · ' + customerModal.data.customer.customer_name)"
+              alt="VietQR Trả nợ"
+              title="Chạm để phóng to mã QR"
+              class="w-64 max-w-full mx-auto rounded-xl bg-white p-2 border border-slate-200/80 shadow-sm cursor-zoom-in"
+            />
+            <p v-else class="py-3 text-xs text-slate-500">Nhập ngân hàng &amp; số tài khoản trong Cài đặt để hiện mã QR.</p>
+            <div v-if="settings.bank_bin && settings.bank_account_no" class="text-[11px] text-emerald-700 font-medium">Chạm vào mã QR để phóng to</div>
           </div>
           <div class="flex justify-end gap-2 pt-2">
             <button type="button" @click="customerModal.debtPopup = false" class="h-9 px-4 rounded-xl border border-slate-200 text-xs font-semibold cursor-pointer">Đóng</button>
@@ -2417,7 +2569,7 @@
       </div>
 
       <!-- ============ MODAL: THÊM / SỬA KHÁCH HÀNG ============ -->
-      <div v-if="customerEditModal.open" class="fixed inset-0 z-[60] bg-black/45 flex items-center justify-center p-4" @click.self="customerEditModal.open = false">
+      <div v-if="customerEditModal.open" class="fixed inset-0 z-[60] bg-black/45 flex items-center justify-center p-4">
         <form @submit.prevent="submitSaveCustomer" class="snm-modal-card w-full max-w-sm bg-white rounded-2xl border border-slate-200 p-5 space-y-3 shadow-2xl">
           <h3 class="font-display font-bold text-base">{{ customerEditModal.form.customer_id ? 'Sửa thông tin khách' : 'Thêm khách hàng' }}</h3>
           <div>
@@ -2460,7 +2612,7 @@
       </div>
 
       <!-- ============ MODAL: NHẬP KHO ============ -->
-      <div v-if="importModal.open" class="fixed inset-0 z-50 bg-black/45 flex items-center justify-center p-4" @click.self="importModal.open = false">
+      <div v-if="importModal.open" class="fixed inset-0 z-50 bg-black/45 flex items-center justify-center p-4">
         <div class="snm-modal-card w-full max-w-sm bg-white rounded-2xl border border-slate-200 p-5 shadow-2xl">
           <div class="flex items-center justify-between mb-3">
             <h3 class="font-display font-bold text-base">Nhập hàng: {{ importModal.item_name }}</h3>
@@ -2497,7 +2649,7 @@
       </div>
 
       <!-- ============ MODAL: THÊM / SỬA MẶT HÀNG (OWNER) ============ -->
-      <div v-if="itemModal.open" class="fixed inset-0 z-50 bg-black/45 flex items-center justify-center p-4" @click.self="itemModal.open = false">
+      <div v-if="itemModal.open" class="fixed inset-0 z-50 bg-black/45 flex items-center justify-center p-4">
         <div class="snm-modal-card w-full max-w-md bg-white rounded-2xl border border-slate-200 p-5 shadow-2xl">
           <h3 class="font-display font-bold text-base mb-4">{{ itemModal.form.item_id ? 'Sửa mặt hàng' : 'Thêm mặt hàng mới' }}</h3>
           <form @submit.prevent="submitSaveInventoryItem" class="space-y-3">
@@ -2543,7 +2695,7 @@
       </div>
 
       <!-- ============ MODAL: THÊM KHOẢN CHI (OWNER) ============ -->
-      <div v-if="expenseModal.open" class="fixed inset-0 z-50 bg-black/45 flex items-center justify-center p-4" @click.self="expenseModal.open = false">
+      <div v-if="expenseModal.open" class="fixed inset-0 z-50 bg-black/45 flex items-center justify-center p-4">
         <div class="snm-modal-card w-full max-w-md bg-white rounded-2xl border border-slate-200 p-5 shadow-2xl">
           <div class="flex items-center justify-between mb-4">
             <h3 class="font-display font-bold text-base">Thêm khoản chi</h3>
@@ -2595,7 +2747,7 @@
       </div>
 
       <!-- ============ MODAL: HEATMAP CELL DETAIL ============ -->
-      <div v-if="heatmapModal.open" class="fixed inset-0 z-50 bg-black/45 flex items-center justify-center p-4" @click.self="heatmapModal.open = false">
+      <div v-if="heatmapModal.open" class="fixed inset-0 z-50 bg-black/45 flex items-center justify-center p-4">
         <div class="snm-modal-card w-full max-w-md bg-white rounded-2xl border border-slate-200 p-5 space-y-3 max-h-[80vh] overflow-y-auto shadow-2xl">
           <div class="flex items-center justify-between">
             <div>
@@ -2623,7 +2775,7 @@
       </div>
 
       <!-- ============ MODALS: SÂN / BẢNG GIÁ / USER / RESET PWD / ĐỔI MK CÁ NHÂN ============ -->
-      <div v-if="courtModal.open" class="fixed inset-0 z-50 bg-black/45 flex items-center justify-center p-4" @click.self="courtModal.open = false">
+      <div v-if="courtModal.open" class="fixed inset-0 z-50 bg-black/45 flex items-center justify-center p-4">
         <form @submit.prevent="submitSaveCourt" class="snm-modal-card w-full max-w-sm bg-white rounded-2xl border border-slate-200 p-5 space-y-3 shadow-2xl">
           <h3 class="font-display font-bold text-base">{{ courtModal.form.court_id ? 'Sửa thông tin sân' : 'Thêm sân mới' }}</h3>
           <input v-model.trim="courtModal.form.court_name" type="text" required placeholder="Tên sân" class="w-full h-10 px-3 text-sm border border-slate-300 rounded-xl" />
@@ -2646,7 +2798,7 @@
         </form>
       </div>
 
-      <div v-if="pricingModal.open" class="fixed inset-0 z-50 bg-black/45 flex items-center justify-center p-4" @click.self="pricingModal.open = false">
+      <div v-if="pricingModal.open" class="fixed inset-0 z-50 bg-black/45 flex items-center justify-center p-4">
         <form @submit.prevent="submitSavePricing" class="snm-modal-card w-full max-w-sm bg-white rounded-2xl border border-slate-200 p-5 space-y-3 shadow-2xl">
           <h3 class="font-display font-bold text-base">{{ pricingModal.form.rule_id ? 'Sửa khung giá' : 'Thêm khung giá' }}</h3>
           <div class="grid grid-cols-2 gap-2">
@@ -2676,7 +2828,7 @@
         </form>
       </div>
 
-      <div v-if="userModal.open" class="fixed inset-0 z-50 bg-black/45 flex items-center justify-center p-4" @click.self="userModal.open = false">
+      <div v-if="userModal.open" class="fixed inset-0 z-50 bg-black/45 flex items-center justify-center p-4">
         <form @submit.prevent="submitSaveUser" class="snm-modal-card w-full max-w-md bg-white rounded-2xl border border-slate-200 p-5 space-y-3 shadow-2xl">
           <div class="flex items-center justify-between">
             <h3 class="font-display font-bold text-base">{{ userModal.form.user_id ? 'Sửa người dùng' : 'Thêm người dùng' }}</h3>
@@ -2723,7 +2875,7 @@
         </form>
       </div>
 
-      <div v-if="resetPwdModal.open" class="fixed inset-0 z-50 bg-black/45 flex items-center justify-center p-4" @click.self="resetPwdModal.open = false">
+      <div v-if="resetPwdModal.open" class="fixed inset-0 z-50 bg-black/45 flex items-center justify-center p-4">
         <form @submit.prevent="submitResetPwd" class="snm-modal-card w-full max-w-sm bg-white rounded-2xl border border-slate-200 p-5 space-y-3 shadow-2xl">
           <h3 class="font-display font-bold text-base">Đặt lại mật khẩu</h3>
           <p class="text-xs text-slate-500">Tài khoản: <strong>{{ resetPwdModal.username }}</strong></p>
@@ -2738,7 +2890,7 @@
         </form>
       </div>
 
-      <div v-if="myPwdModal.open" class="fixed inset-0 z-50 bg-black/45 flex items-center justify-center p-4" @click.self="myPwdModal.open = false">
+      <div v-if="myPwdModal.open" class="fixed inset-0 z-50 bg-black/45 flex items-center justify-center p-4">
         <form @submit.prevent="submitChangeMyPwd" class="snm-modal-card w-full max-w-sm bg-white rounded-2xl border border-slate-200 p-5 space-y-3 shadow-2xl">
           <h3 class="font-display font-bold text-base">Đổi mật khẩu cá nhân</h3>
           <input v-model="myPwdModal.old_password" type="password" required placeholder="Mật khẩu hiện tại" class="w-full h-10 px-3 text-sm border border-slate-300 rounded-xl" />
@@ -2754,7 +2906,7 @@
       </div>
 
       <!-- ============ COMMAND PALETTE (Ctrl+K: TÌM CẢ KHÁCH LẪN LƯỢT SẮP TỚI 0MS) ============ -->
-      <div v-if="cmdModal.open" class="fixed inset-0 z-50 bg-black/45 flex items-start justify-center pt-[10vh] p-4" @click.self="cmdModal.open = false">
+      <div v-if="cmdModal.open" class="fixed inset-0 z-50 bg-black/45 flex items-start justify-center pt-[10vh] p-4">
         <div class="snm-modal-card w-full max-w-lg bg-white rounded-2xl border border-slate-200 shadow-2xl overflow-hidden">
           <div class="flex items-center gap-2.5 px-4 border-b border-slate-100">
             <app-icon name="search" class="w-4 h-4 text-slate-400 shrink-0"></app-icon>
@@ -2765,7 +2917,8 @@
               placeholder="Gõ tên khách hàng, số điện thoại hoặc tên sân..."
               class="flex-1 h-12 text-sm outline-none bg-transparent"
             />
-            <button v-if="cmdModal.query" type="button" @click="cmdModal.query = ''" class="text-slate-400 hover:text-slate-600 cursor-pointer"><app-icon name="x" class="w-4 h-4"></app-icon></button>
+            <button v-if="cmdModal.query" type="button" @click="cmdModal.query = ''" class="text-slate-400 hover:text-slate-600 text-xs cursor-pointer">Xóa</button>
+            <button type="button" @click="cmdModal.open = false" class="px-2.5 py-1 rounded-lg border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-50 cursor-pointer">Đóng</button>
           </div>
           <div class="max-h-96 overflow-y-auto p-2 space-y-2">
             <div v-if="cmdResults.customers.length === 0 && cmdResults.bookings.length === 0" class="py-10 text-center text-xs text-slate-400">
@@ -2815,8 +2968,26 @@
         </div>
       </div>
 
+      <!-- ============ LIGHTBOX PHÓNG TO MÃ VIETQR CHO KHÁCH QUÉT TỪ XA ============ -->
+      <div v-if="qrZoomModal.open" class="fixed inset-0 z-[80] bg-black/70 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="snm-modal-card w-full max-w-md bg-white rounded-3xl p-6 text-center space-y-3 shadow-2xl">
+          <div class="flex items-center justify-between">
+            <span class="font-display font-bold text-base text-slate-900 truncate">{{ qrZoomModal.label || 'Quét mã VietQR thanh toán' }}</span>
+            <button type="button" @click="qrZoomModal.open = false" class="text-slate-400 hover:text-slate-700 cursor-pointer"><app-icon name="x" class="w-5 h-5"></app-icon></button>
+          </div>
+          <img :src="qrZoomModal.url" alt="VietQR Phóng to" class="w-80 sm:w-96 max-w-full mx-auto rounded-2xl border border-slate-100" />
+          <div class="pt-1 space-y-0.5">
+            <div class="font-mono-num text-2xl font-bold text-emerald-700">{{ formatVnd(qrZoomModal.amount) }}</div>
+            <div v-if="settings.bank_account_no" class="text-sm font-semibold text-slate-800">
+              {{ settings.bank_account_name }} · <span class="font-mono-num">{{ settings.bank_account_no }}</span> ({{ getBankShortLabel(settings.bank_bin) }})
+            </div>
+          </div>
+          <button type="button" @click="qrZoomModal.open = false" class="w-full h-10 rounded-xl btn-emerald text-xs font-semibold cursor-pointer">Đóng</button>
+        </div>
+      </div>
+
       <!-- ============ HỘP THOẠI XÁC NHẬN NỘI BỘ ============ -->
-      <div v-if="confirmModal.open" class="fixed inset-0 z-[70] bg-black/45 flex items-center justify-center p-4" @click.self="confirmModal.open = false">
+      <div v-if="confirmModal.open" class="fixed inset-0 z-[70] bg-black/45 flex items-center justify-center p-4">
         <div class="snm-modal-card w-full max-w-sm bg-white rounded-2xl border border-slate-200 p-5 space-y-4 shadow-2xl text-center">
           <div class="w-10 h-10 rounded-full bg-amber-50 text-amber-500 flex items-center justify-center mx-auto">
             <app-icon name="alert" class="w-5 h-5"></app-icon>
@@ -2867,7 +3038,7 @@
     <!-- ============ MẪU IN HÓA ĐƠN NHIỆT K80 ============ -->
     <div id="print-receipt" v-if="receiptData">
       <div style="text-align:center;">
-        <div style="font-size:15px;font-weight:bold;">{{ settings.venue_name || 'Sân Nhà Mình' }}</div>
+        <div style="font-size:15px;font-weight:bold;">{{ settings.venue_name || 'Sân Trên Mây - CloudCourt' }}</div>
         <div v-if="settings.venue_address">{{ settings.venue_address }}</div>
         <div v-if="settings.venue_phone">ĐT: {{ settings.venue_phone }}</div>
       </div>

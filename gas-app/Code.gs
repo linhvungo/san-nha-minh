@@ -6,7 +6,7 @@ function doGet(e) {
   ensureDatabaseInitialized_();
   var template = HtmlService.createTemplateFromFile('index');
   return template.evaluate()
-    .setTitle('Sân Nhà Mình - Quản Lý Sân Cầu Lông & Pickleball')
+    .setTitle('Sân Trên Mây - CloudCourt - Quản Lý Sân Cầu Lông & Pickleball')
     .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL)
     .addMetaTag('viewport', 'width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no');
 }
@@ -16,12 +16,37 @@ function include(filename) {
 }
 
 /**
+ * JSON API endpoint cho Frontend PWA tĩnh (Cloudflare Pages / Vercel / Netlify).
+ * Frontend gửi POST với Content-Type: text/plain;charset=utf-8 để tránh CORS preflight.
+ */
+function doPost(e) {
+  var res;
+  try {
+    var raw = (e && e.postData && e.postData.contents) ? e.postData.contents : '{}';
+    var body = JSON.parse(raw);
+    if (!body || typeof body !== 'object' || !body.action) {
+      res = { ok: false, error: 'Thiếu tham số action.', code: 'BAD_REQUEST' };
+    } else {
+      res = apiDispatcher(String(body.action), body.payload || {}, String(body.token || ''));
+    }
+  } catch (err) {
+    res = {
+      ok: false,
+      error: 'Yêu cầu JSON không hợp lệ: ' + (err && err.message ? err.message : String(err)),
+      code: 'BAD_REQUEST'
+    };
+  }
+  return ContentService.createTextOutput(JSON.stringify(res))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+/**
  * Tạo menu tiện ích khi mở file Google Sheet
  */
 function onOpen() {
   try {
     SpreadsheetApp.getUi()
-      .createMenu('Sân Nhà Mình')
+      .createMenu('Sân Trên Mây - CloudCourt')
       .addItem('Khởi tạo / Cập nhật CSDL (10 trang tính)', 'setupDatabase')
       .addItem('Xóa bộ nhớ đệm Cache', 'clearAllAppCache')
       .addToUi();
@@ -108,7 +133,7 @@ function setupDatabase() {
     // 1. Seed Settings
     if (getSheet_(SHEET_NAMES.SETTINGS).getLastRow() < 2) {
       appendRowsBatch_(SHEET_NAMES.SETTINGS, [
-        { setting_key: 'venue_name', setting_value: 'Sân Nhà Mình', description: 'Tên cụm sân hiển thị trên web và hóa đơn' },
+        { setting_key: 'venue_name', setting_value: 'Sân Trên Mây - CloudCourt', description: 'Tên cụm sân hiển thị trên web và hóa đơn' },
         { setting_key: 'venue_phone', setting_value: '0909 123 456', description: 'Số điện thoại hotline đặt sân' },
         { setting_key: 'venue_address', setting_value: '128 Đường số 7, P. Linh Xuân, TP. Thủ Đức, TP.HCM', description: 'Địa chỉ sân gửi khách qua Zalo' },
         { setting_key: 'bank_bin', setting_value: '970436', description: 'Mã BIN ngân hàng VietQR (970436 = Vietcombank)' },
@@ -409,7 +434,7 @@ function apiDispatcher(action, payload, token) {
       return {
         ok: true,
         data: {
-          venue_name: pubSettings.venue_name || 'Sân Nhà Mình',
+          venue_name: pubSettings.venue_name || 'Sân Trên Mây - CloudCourt',
           venue_phone: pubSettings.venue_phone || '',
           venue_address: pubSettings.venue_address || ''
         }
@@ -449,7 +474,9 @@ function apiDispatcher(action, payload, token) {
 
     var withSync = function (resObj) {
       if (payload && payload.include_sync && resObj && typeof resObj === 'object') {
-        resObj.sync = buildBootstrapData_(user);
+        var clonedRes = JSON.parse(JSON.stringify(resObj));
+        clonedRes.sync = JSON.parse(JSON.stringify(buildBootstrapData_(user)));
+        return { ok: true, data: clonedRes };
       }
       return { ok: true, data: resObj };
     };

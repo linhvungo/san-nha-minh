@@ -1,0 +1,33 @@
+{
+  "id": "./",
+  "name": "Sân Trên Mây - CloudCourt",
+  "short_name": "CloudCourt",
+  "description": "Quản lý sân Cầu lông & Pickleball chạy trên Google Sheets.",
+  "lang": "vi",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#eef3f0",
+  "theme_color": "#0f6e56",
+  "icons": [
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

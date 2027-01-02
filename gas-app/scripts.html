@@ -421,6 +421,71 @@
     'bg-teal-100 text-teal-800'
   ];
 
+  // Danh mục 50 Ngân hàng & Ngân hàng số Việt Nam chuẩn VietQR Napas247
+  var VIETQR_BANKS = [
+    { bin: '970436', code: 'VCB', aliases: ['VIETCOMBANK'], shortName: 'Vietcombank', fullName: 'NH TMCP Ngoại Thương Việt Nam', popular: true },
+    { bin: '970422', code: 'MB', aliases: ['MBBANK', 'QUANDOI'], shortName: 'MBBank', fullName: 'NH TMCP Quân Đội', popular: true },
+    { bin: '970407', code: 'TCB', aliases: ['TECHCOMBANK'], shortName: 'Techcombank', fullName: 'NH TMCP Kỹ Thương Việt Nam', popular: true },
+    { bin: '970415', code: 'ICB', aliases: ['CTG', 'VIETINBANK'], shortName: 'VietinBank', fullName: 'NH TMCP Công Thương Việt Nam', popular: true },
+    { bin: '970418', code: 'BIDV', aliases: ['BID'], shortName: 'BIDV', fullName: 'NH TMCP Đầu Tư và Phát Triển VN', popular: true },
+    { bin: '970405', code: 'VBA', aliases: ['AGRIBANK', 'AGRI'], shortName: 'Agribank', fullName: 'NH Nông Nghiệp và PTNT Việt Nam', popular: true },
+    { bin: '970416', code: 'ACB', aliases: ['ACHAU'], shortName: 'ACB', fullName: 'NH TMCP Á Châu', popular: true },
+    { bin: '970432', code: 'VPB', aliases: ['VPBANK'], shortName: 'VPBank', fullName: 'NH TMCP Việt Nam Thịnh Vượng', popular: true },
+    { bin: '970423', code: 'TPB', aliases: ['TPBANK', 'TIENPHONG'], shortName: 'TPBank', fullName: 'NH TMCP Tiên Phong', popular: true },
+    { bin: '970403', code: 'STB', aliases: ['SACOMBANK'], shortName: 'Sacombank', fullName: 'NH TMCP Sài Gòn Thương Tín', popular: true },
+    { bin: '970437', code: 'HDB', aliases: ['HDBANK'], shortName: 'HDBank', fullName: 'NH TMCP Phát Triển TP.HCM', popular: true },
+    { bin: '970441', code: 'VIB', aliases: ['QUOCTE'], shortName: 'VIB', fullName: 'NH TMCP Quốc Tế Việt Nam', popular: false },
+    { bin: '970443', code: 'SHB', aliases: ['SAIGONHANOI'], shortName: 'SHB', fullName: 'NH TMCP Sài Gòn - Hà Nội', popular: false },
+    { bin: '970426', code: 'MSB', aliases: ['MARITIME', 'HANGHAI'], shortName: 'MSB', fullName: 'NH TMCP Hàng Hải Việt Nam', popular: false },
+    { bin: '970448', code: 'OCB', aliases: ['PHUONGDONG'], shortName: 'OCB', fullName: 'NH TMCP Phương Đông', popular: false },
+    { bin: '970440', code: 'SEAB', aliases: ['SEABANK'], shortName: 'SeABank', fullName: 'NH TMCP Đông Nam Á', popular: false },
+    { bin: '970431', code: 'EIB', aliases: ['EXIMBANK'], shortName: 'Eximbank', fullName: 'NH TMCP Xuất Nhập Khẩu Việt Nam', popular: false },
+    { bin: '970449', code: 'LPB', aliases: ['LPBANK', 'LIENVIETPOSTBANK', 'LVB'], shortName: 'LPBank', fullName: 'NH TMCP Lộc Phát Việt Nam', popular: false },
+    { bin: '970428', code: 'NAB', aliases: ['NAMABANK'], shortName: 'Nam A Bank', fullName: 'NH TMCP Nam Á', popular: false },
+    { bin: '970409', code: 'BAB', aliases: ['BACABANK'], shortName: 'Bac A Bank', fullName: 'NH TMCP Bắc Á', popular: false },
+    { bin: '970425', code: 'ABB', aliases: ['ABBANK', 'ANBINH'], shortName: 'ABBank', fullName: 'NH TMCP An Bình', popular: false },
+    { bin: '970412', code: 'PVCB', aliases: ['PVCOMBANK'], shortName: 'PVcomBank', fullName: 'NH TMCP Đại Chúng Việt Nam', popular: false },
+    { bin: '970433', code: 'VIETBANK', aliases: ['VB'], shortName: 'VietBank', fullName: 'NH TMCP Việt Nam Thương Tín', popular: false },
+    { bin: '970454', code: 'VCCB', aliases: ['BVBANK', 'BANVIET', 'VIETCAPITAL'], shortName: 'BVBank (Bản Việt)', fullName: 'NH TMCP Bản Việt', popular: false },
+    { bin: '970419', code: 'NCB', aliases: ['QUOCDAN'], shortName: 'NCB', fullName: 'NH TMCP Quốc Dân', popular: false },
+    { bin: '970452', code: 'KLB', aliases: ['KIENLONGBANK'], shortName: 'KienlongBank', fullName: 'NH TMCP Kiên Long', popular: false },
+    { bin: '970427', code: 'VAB', aliases: ['VIETABANK'], shortName: 'VietABank', fullName: 'NH TMCP Việt Á', popular: false },
+    { bin: '970429', code: 'SCB', aliases: ['SAIGONBANKSCB'], shortName: 'SCB', fullName: 'NH TMCP Sài Gòn', popular: false },
+    { bin: '970400', code: 'SGICB', aliases: ['SAIGONBANK', 'SGB'], shortName: 'SaigonBank', fullName: 'NH TMCP Sài Gòn Công Thương', popular: false },
+    { bin: '970438', code: 'BVB', aliases: ['BAOVIETBANK'], shortName: 'BaoVietBank', fullName: 'NH TMCP Bảo Việt', popular: false },
+    { bin: '970430', code: 'PGB', aliases: ['PGBANK'], shortName: 'PGBank', fullName: 'NH TMCP Thịnh Vượng và Phát Triển', popular: false },
+    { bin: '970408', code: 'GPB', aliases: ['GPBANK'], shortName: 'GPBank', fullName: 'NH TM TNHH MTV Dầu Khí Toàn Cầu', popular: false },
+    { bin: '970414', code: 'OJB', aliases: ['OCEANBANK', 'MBV'], shortName: 'MBV (OceanBank)', fullName: 'NH TNHH MTV Việt Nam Hiện Đại', popular: false },
+    { bin: '970444', code: 'CBB', aliases: ['CBBANK', 'VCBNEO'], shortName: 'VCBNeo (CBBank)', fullName: 'NH TM TNHH MTV Ngoại Thương Công Nghệ Số', popular: false },
+    { bin: '970406', code: 'DOB', aliases: ['DONGABANK', 'VIKKI'], shortName: 'Vikki Bank (Đông Á)', fullName: 'NH Số Vikki / Đông Á', popular: false },
+    { bin: '970446', code: 'COOPBANK', aliases: ['COOP'], shortName: 'Co-opBank', fullName: 'NH Hợp Tác Xã Việt Nam', popular: false },
+    { bin: '970434', code: 'IVB', aliases: ['INDOVINA'], shortName: 'Indovina Bank', fullName: 'NH TNHH Indovina', popular: false },
+    { bin: '970421', code: 'VRB', aliases: ['VIETNGA'], shortName: 'VRB', fullName: 'NH Liên Doanh Việt - Nga', popular: false },
+    { bin: '970424', code: 'SHBVN', aliases: ['SHINHAN'], shortName: 'Shinhan Bank', fullName: 'NH TNHH MTV Shinhan Việt Nam', popular: false },
+    { bin: '970457', code: 'WVN', aliases: ['WOORI'], shortName: 'Woori Bank', fullName: 'NH TNHH MTV Woori Việt Nam', popular: false },
+    { bin: '970439', code: 'PBVN', aliases: ['PUBLICBANK'], shortName: 'Public Bank', fullName: 'NH TNHH MTV Public Việt Nam', popular: false },
+    { bin: '458761', code: 'HSBC', aliases: [], shortName: 'HSBC', fullName: 'NH TNHH MTV HSBC Việt Nam', popular: false },
+    { bin: '970410', code: 'SCVN', aliases: ['STANDARDCHARTERED'], shortName: 'Standard Chartered', fullName: 'NH Standard Chartered Việt Nam', popular: false },
+    { bin: '970458', code: 'UOB', aliases: [], shortName: 'UOB', fullName: 'NH United Overseas Việt Nam', popular: false },
+    { bin: '422589', code: 'CIMB', aliases: [], shortName: 'CIMB', fullName: 'NH TNHH MTV CIMB Việt Nam', popular: false },
+    { bin: '546034', code: 'CAKE', aliases: ['CAKEBYVPBANK'], shortName: 'CAKE by VPBank', fullName: 'Ngân hàng số CAKE by VPBank', popular: false },
+    { bin: '546035', code: 'UBANK', aliases: ['UBANKBYVPBANK'], shortName: 'Ubank by VPBank', fullName: 'Ngân hàng số Ubank by VPBank', popular: false },
+    { bin: '963388', code: 'TIMO', aliases: ['TIMOBYBVBANK'], shortName: 'Timo by BVBank', fullName: 'Ngân hàng số Timo', popular: false },
+    { bin: '971005', code: 'VTLMONEY', aliases: ['VIETTELMONEY', 'VIETTELPAY'], shortName: 'ViettelMoney', fullName: 'Hệ sinh thái tài chính số Viettel', popular: false },
+    { bin: '971011', code: 'VNPTMONEY', aliases: ['VNPTPAY'], shortName: 'VNPT Money', fullName: 'Dịch vụ tài chính số VNPT', popular: false }
+  ];
+
+  function matchBankEntry(rawVal) {
+    var v = String(rawVal || '').trim().toUpperCase();
+    if (!v) return null;
+    for (var i = 0; i < VIETQR_BANKS.length; i++) {
+      var b = VIETQR_BANKS[i];
+      if (b.bin === v || b.code === v || b.shortName.toUpperCase() === v) return b;
+      if (b.aliases && b.aliases.indexOf(v) !== -1) return b;
+    }
+    return null;
+  }
+
   var app = Vue.createApp({
     components: {
       'app-icon': AppIcon,
@@ -433,7 +498,7 @@
       return {
         token: '',
         user: null,
-        publicInfo: { venue_name: 'Sân Nhà Mình', venue_phone: '', venue_address: '' },
+        publicInfo: { venue_name: 'Sân Trên Mây - CloudCourt', venue_phone: '', venue_address: '' },
         lang: localStorage.getItem(STORAGE_LANG_KEY) || 'vi',
         fontScale: localStorage.getItem(STORAGE_FONT_KEY) || 'normal',
         showLoginPass: false,
@@ -490,6 +555,10 @@
         scheduleDate: today,
         scheduleCourtFilter: '',
         draggedBooking: null,
+        dragOffsetMin: 0,
+        dragOverCourtId: '',
+        dragOverStartMin: -1,
+        dragOverWeekDate: '',
         dragOverKey: '',
         dowOptions: [
           { value: 1, label: 'T2' }, { value: 2, label: 'T3' }, { value: 3, label: 'T4' },
@@ -542,6 +611,8 @@
         // Settings (OWNER)
         settingsTab: 'venue',
         settingsForm: {},
+        bankCatalog: VIETQR_BANKS,
+        bankPicker: { open: false, query: '' },
         courtModal: { open: false, form: {} },
         pricingModal: { open: false, form: {} },
         userModal: { open: false, form: {} },
@@ -580,6 +651,7 @@
         },
 
         // Global utils
+        qrZoomModal: { open: false, url: '', amount: 0, label: '' },
         cmdModal: { open: false, query: '' },
         confirmModal: { open: false, title: '', message: '', confirmText: 'Xác nhận', onConfirm: null },
         toasts: [],
@@ -626,6 +698,17 @@
       };
     },
     computed: {
+      venueNameParts: function () {
+        var raw = String((this.settings && this.settings.venue_name) || 'Sân Trên Mây - CloudCourt').trim();
+        var parts = raw.split(/\s+[-–—|]\s+/);
+        if (parts.length >= 2) {
+          return {
+            primary: parts[0].trim(),
+            secondary: parts.slice(1).join(' · ').trim()
+          };
+        }
+        return { primary: raw, secondary: '' };
+      },
       visibleNavItems: function () {
         var isOwner = this.user && this.user.role === 'OWNER';
         var all = [
@@ -643,6 +726,20 @@
       },
       activeCourts: function () {
         return this.courtsList.filter(function (c) { return c.is_active; });
+      },
+      popularBanks: function () {
+        return this.bankCatalog.filter(function (b) { return b.popular; });
+      },
+      selectedBankInfo: function () {
+        return matchBankEntry(this.settingsForm.bank_bin);
+      },
+      filteredBankCatalog: function () {
+        var q = String(this.bankPicker.query || '').trim().toLowerCase();
+        if (!q) return this.bankCatalog;
+        return this.bankCatalog.filter(function (b) {
+          var hay = (b.bin + ' ' + b.code + ' ' + b.shortName + ' ' + b.fullName + ' ' + (b.aliases || []).join(' ')).toLowerCase();
+          return hay.indexOf(q) !== -1;
+        });
       },
       activeInventory: function () {
         return this.inventoryList.filter(function (i) { return i.is_active; });
@@ -920,6 +1017,8 @@
             self.openCommandPalette();
           }
         } else if (e.key === 'Escape') {
+          self.bankPicker.open = false;
+          self.qrZoomModal.open = false;
           self.cmdModal.open = false;
           self.showNotifications = false;
           self.showUserMenu = false;
@@ -1083,32 +1182,70 @@
           }
         };
         return new Promise(function (resolve, reject) {
+          var handleSuccess = function (res) {
+            doneLoading();
+            if (res && res.ok) {
+              if (res.data && res.data.sync) {
+                self.applyBootstrapData(res.data.sync);
+              }
+              resolve(res.data);
+            } else {
+              var errMsg = (res && res.error) ? res.error : 'Có lỗi xảy ra.';
+              if (res && res.code === 'UNAUTHORIZED') {
+                self.clearSession();
+                self.toast(errMsg, 'error');
+              }
+              reject(new Error(errMsg));
+            }
+          };
+          var handleError = function (err) {
+            doneLoading();
+            reject(err instanceof Error ? err : new Error(String(err && err.message ? err.message : err)));
+          };
+
+          var remoteApiUrl = (typeof window !== 'undefined' && window.__CLOUDCOURT_API_URL__)
+            ? String(window.__CLOUDCOURT_API_URL__).trim()
+            : '';
+          if (remoteApiUrl) {
+            fetch(remoteApiUrl, {
+              method: 'POST',
+              headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+              body: JSON.stringify({ action: action, payload: payload || {}, token: self.token || '' }),
+              redirect: 'follow'
+            })
+              .then(function (resp) {
+                if (!resp.ok) {
+                  throw new Error('Máy chủ API phản hồi lỗi HTTP ' + resp.status + '.');
+                }
+                return resp.text();
+              })
+              .then(function (text) {
+                var parsed;
+                try {
+                  parsed = JSON.parse(text);
+                } catch (parseErr) {
+                  throw new Error('Phản hồi từ Google Apps Script không phải JSON hợp lệ (kiểm tra lại URL /exec và quyền triển khai "Bất kỳ ai").');
+                }
+                handleSuccess(parsed);
+              })
+              .catch(function (err) {
+                var msg = err && err.message ? err.message : String(err);
+                if (msg === 'Failed to fetch') {
+                  msg = 'Không kết nối được máy chủ Google Sheets. Vui lòng kiểm tra mạng hoặc URL API trong config.js.';
+                }
+                handleError(new Error(msg));
+              });
+            return;
+          }
+
           if (typeof google === 'undefined' || !google.script || !google.script.run) {
             doneLoading();
-            reject(new Error('Không tìm thấy môi trường google.script.run (hãy mở từ URL WebApp Google Apps Script).'));
+            reject(new Error('Không tìm thấy môi trường google.script.run (hãy mở từ URL WebApp Google Apps Script hoặc cấu hình window.__CLOUDCOURT_API_URL__ trong config.js).'));
             return;
           }
           google.script.run
-            .withSuccessHandler(function (res) {
-              doneLoading();
-              if (res && res.ok) {
-                if (res.data && res.data.sync) {
-                  self.applyBootstrapData(res.data.sync);
-                }
-                resolve(res.data);
-              } else {
-                var errMsg = (res && res.error) ? res.error : 'Có lỗi xảy ra.';
-                if (res && res.code === 'UNAUTHORIZED') {
-                  self.clearSession();
-                  self.toast(errMsg, 'error');
-                }
-                reject(new Error(errMsg));
-              }
-            })
-            .withFailureHandler(function (err) {
-              doneLoading();
-              reject(err instanceof Error ? err : new Error(String(err && err.message ? err.message : err)));
-            })
+            .withSuccessHandler(handleSuccess)
+            .withFailureHandler(handleError)
             .apiDispatcher(action, payload || {}, self.token);
         });
       },
@@ -1120,8 +1257,10 @@
         this.lastSyncClock = pad2(nowD.getHours()) + ':' + pad2(nowD.getMinutes()) + ':' + pad2(nowD.getSeconds());
         this.todayStr = data.today || this.todayStr;
         this.cutoffDate = data.cutoffDate || this.cutoffDate;
-        this.settings = data.settings || {};
-        this.settingsForm = Object.assign({}, this.settings);
+        if (data.settings && Object.keys(data.settings).length > 0) {
+          this.settings = data.settings;
+          this.settingsForm = Object.assign({}, this.settings);
+        }
         this.courtsList = data.courts || [];
         this.pricingList = data.pricing || [];
         this.inventoryList = data.inventory || [];
@@ -1292,6 +1431,33 @@
         var d = new Date(this.nowMs);
         this.currentClock = pad2(d.getHours()) + ':' + pad2(d.getMinutes());
         this.todayStr = localTodayStr();
+      },
+      openQrZoom: function (url, amount, label) {
+        if (!url) return;
+        this.qrZoomModal = { open: true, url: url, amount: Number(amount || 0), label: label || 'Quét mã VietQR' };
+      },
+      getBankShortLabel: function (binOrCode) {
+        var matched = matchBankEntry(binOrCode);
+        return matched ? matched.shortName : String(binOrCode || '');
+      },
+      toggleBankDropdown: function () {
+        var self = this;
+        this.bankPicker.open = !this.bankPicker.open;
+        if (this.bankPicker.open) {
+          this.bankPicker.query = '';
+          this.$nextTick(function () {
+            if (self.$refs.bankSearchInput) self.$refs.bankSearchInput.focus();
+          });
+        }
+      },
+      isBankSelected: function (bk) {
+        var cur = matchBankEntry(this.settingsForm.bank_bin);
+        return cur ? cur.bin === bk.bin : String(this.settingsForm.bank_bin || '').trim() === bk.bin;
+      },
+      selectBankOption: function (bk) {
+        this.settingsForm.bank_bin = bk.bin;
+        this.bankPicker.open = false;
+        this.bankPicker.query = '';
       },
       buildQrUrl: function (amount, note) {
         var bin = String(this.settings.bank_bin || '970436').trim();
@@ -1978,7 +2144,7 @@
       },
       copyBookingZalo: function (detail) {
         var bk = detail.booking;
-        var msg = 'XÁC NHẬN ĐẶT SÂN - ' + (this.settings.venue_name || 'Sân Nhà Mình') + '\n' +
+        var msg = 'XÁC NHẬN ĐẶT SÂN - ' + (this.settings.venue_name || 'Sân Trên Mây - CloudCourt') + '\n' +
           'Sân: ' + detail.court_name + '\n' +
           'Ngày: ' + bk.play_date + ' | ' + bk.start_time + ' - ' + bk.end_time + '\n' +
           'Khách: ' + bk.customer_name + '\n' +
@@ -2067,29 +2233,96 @@
         return 'bg-sky-100 border-sky-300 text-sky-950';
       },
       onDragStartBooking: function (bk, evt) {
+        if (!bk || bk.status === 'COMPLETED') {
+          if (evt && evt.preventDefault) evt.preventDefault();
+          return;
+        }
         this.draggedBooking = bk;
-        if (evt.dataTransfer) evt.dataTransfer.setData('text/plain', bk.booking_id);
+        // Tính vị trí tay cầm trên thẻ để khi kéo ngang sang sân khác không bị nhảy lệch khung giờ
+        var offsetMin = 0;
+        if (evt && evt.currentTarget && typeof evt.clientY === 'number') {
+          var rect = evt.currentTarget.getBoundingClientRect();
+          var relY = Math.max(0, evt.clientY - rect.top);
+          var durMin = Math.max(30, timeToMin(bk.end_time) - timeToMin(bk.start_time));
+          var maxOffset = Math.max(0, durMin - 30);
+          offsetMin = Math.min(maxOffset, Math.floor(relY / 40) * 30);
+        }
+        this.dragOffsetMin = offsetMin;
+        if (evt && evt.dataTransfer) {
+          evt.dataTransfer.effectAllowed = 'move';
+          evt.dataTransfer.setData('text/plain', bk.booking_id);
+        }
+      },
+      onDragEndBooking: function () {
+        this.draggedBooking = null;
+        this.dragOffsetMin = 0;
+        this.dragOverCourtId = '';
+        this.dragOverStartMin = -1;
+        this.dragOverWeekDate = '';
+        this.dragOverKey = '';
+      },
+      computeClampedDropStartMin: function (rawSlotStr, bk) {
+        var openM = timeToMin(this.settings.open_time || '05:00');
+        var closeM = timeToMin(this.settings.close_time || '23:00');
+        var durMin = Math.max(30, timeToMin(bk.end_time) - timeToMin(bk.start_time));
+        var desiredStart = timeToMin(rawSlotStr) - (this.dragOffsetMin || 0);
+        var snapped = Math.round(desiredStart / 30) * 30;
+        return Math.max(openM, Math.min(Math.max(openM, closeM - durMin), snapped));
+      },
+      isSlotInDragPreview: function (courtId, slot) {
+        if (!this.draggedBooking || this.dragOverCourtId !== courtId || this.dragOverStartMin < 0) return false;
+        var durMin = Math.max(30, timeToMin(this.draggedBooking.end_time) - timeToMin(this.draggedBooking.start_time));
+        var slotM = timeToMin(slot);
+        return slotM >= this.dragOverStartMin && slotM < (this.dragOverStartMin + durMin);
       },
       onDragOverCell: function (courtId, slot) {
+        if (!this.draggedBooking) return;
+        this.dragOverCourtId = courtId;
+        this.dragOverStartMin = this.computeClampedDropStartMin(slot, this.draggedBooking);
         this.dragOverKey = courtId + '_' + slot;
       },
       onDropCell: function (courtId, playDate, slot) {
-        this.dragOverKey = '';
         if (!this.draggedBooking) return;
         var bk = this.draggedBooking;
-        this.draggedBooking = null;
         var durMin = Math.max(30, timeToMin(bk.end_time) - timeToMin(bk.start_time));
-        var newEnd = minToTime(Math.min(24 * 60, timeToMin(slot) + durMin));
+        var newStartMin = this.computeClampedDropStartMin(slot, bk);
+        var newStart = minToTime(newStartMin);
+        var newEnd = minToTime(Math.min(24 * 60, newStartMin + durMin));
+        this.onDragEndBooking();
+
+        if (bk.court_id === courtId && bk.play_date === playDate && bk.start_time === newStart && bk.end_time === newEnd) {
+          return;
+        }
         var self = this;
         this.callGas('moveBooking', {
           booking_id: bk.booking_id,
           court_id: courtId,
           play_date: playDate,
-          start_time: slot,
+          start_time: newStart,
           end_time: newEnd,
           include_sync: true
         }).then(function () {
-          self.toast('Đã chuyển lịch sang ' + self.getCourtName(courtId) + ' (' + slot + '–' + newEnd + ').');
+          self.toast('Đã chuyển lịch sang ' + self.getCourtName(courtId) + ' (' + newStart + '–' + newEnd + ').');
+        }).catch(function (err) {
+          self.toast(err.message, 'error');
+        });
+      },
+      onDropWeekDay: function (targetDate) {
+        if (!this.draggedBooking) return;
+        var bk = this.draggedBooking;
+        var targetCourt = this.scheduleCourtFilter || bk.court_id;
+        this.onDragEndBooking();
+        if (bk.play_date === targetDate && bk.court_id === targetCourt) return;
+        var self = this;
+        this.callGas('moveBooking', {
+          booking_id: bk.booking_id,
+          court_id: targetCourt,
+          play_date: targetDate,
+          start_time: bk.start_time,
+          end_time: bk.end_time,
+          include_sync: true
+        }).then(function () {
+          self.toast('Đã dời lịch sang ngày ' + targetDate + ' · ' + self.getCourtName(targetCourt) + '.');
         }).catch(function (err) {
           self.toast(err.message, 'error');
         });
@@ -2187,7 +2420,7 @@
         });
       },
       copyMatchZalo: function (mm) {
-        var msg = 'TUYỂN GIAO LƯU - ' + (this.settings.venue_name || 'Sân Nhà Mình') + '\n' +
+        var msg = 'TUYỂN GIAO LƯU - ' + (this.settings.venue_name || 'Sân Trên Mây - CloudCourt') + '\n' +
           'Sân: ' + mm.court_name + '\n' +
           'Thời gian: ' + mm.play_date + ' | ' + mm.start_time + ' - ' + mm.end_time + '\n' +
           'Trình độ: ' + mm.skill_level + '\n' +
@@ -2400,7 +2633,7 @@
         });
         var wb = XLSX.utils.book_new();
         XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows), 'KhachHang');
-        XLSX.writeFile(wb, 'KhachHang_SanNhaMinh_' + this.todayStr + '.xlsx');
+        XLSX.writeFile(wb, 'KhachHang_CloudCourt_' + this.todayStr + '.xlsx');
       },
 
       /* ==================== THU CHI (OWNER) ==================== */
@@ -2458,7 +2691,7 @@
         var wb = XLSX.utils.book_new();
         XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(this.computedFinance.incomes), 'TienThu');
         XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(this.computedFinance.expenses), 'TienChi');
-        XLSX.writeFile(wb, 'ThuChi_SanNhaMinh_' + this.financeFilter.startDate + '_' + this.financeFilter.endDate + '.xlsx');
+        XLSX.writeFile(wb, 'ThuChi_CloudCourt_' + this.financeFilter.startDate + '_' + this.financeFilter.endDate + '.xlsx');
       },
 
       /* ==================== BÁO CÁO 0MS & BIỂU ĐỒ CỘT ĐÔI / DOUGHNUT TÂM TỔNG ==================== */
@@ -2765,13 +2998,16 @@
         XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(kpiRows), 'TongHop');
         XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(this.reportData.court_revenue), 'TheoSan');
         XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(this.reportData.top_customers), 'TopKhach');
-        XLSX.writeFile(wb, 'BaoCao_SanNhaMinh_' + this.reportFilter.startDate + '_' + this.reportFilter.endDate + '.xlsx');
+        XLSX.writeFile(wb, 'BaoCao_CloudCourt_' + this.reportFilter.startDate + '_' + this.reportFilter.endDate + '.xlsx');
       },
 
       /* ==================== CÀI ĐẶT & NGƯỜI DÙNG (OWNER) ==================== */
       saveVenueSettings: function () {
         var self = this;
         if (this.busyAction === 'saveSettings') return;
+        this.bankPicker.open = false;
+        var matched = matchBankEntry(this.settingsForm.bank_bin);
+        if (matched) this.settingsForm.bank_bin = matched.bin;
         this.busyAction = 'saveSettings';
         this.callGas('updateSettings', { settings: this.settingsForm, include_sync: true }).then(function () {
           self.busyAction = '';
